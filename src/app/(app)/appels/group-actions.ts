@@ -1,64 +1,72 @@
 "use server";
 
 import { after } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getFamilyContext } from "@/lib/data";
 import { sendPush } from "@/lib/push";
-import { createMeeting, rtkEnabled } from "@/lib/realtimekit";
-import { canJoin, quotaMessage, quotaSettings, type Pool } from "@/lib/rtk-quota";
-import { enforceQuota, groupErrorMessage, sweepGroupCalls } from "@/lib/group-calls";
+import { MEETING_LIMITS, groupErrorMessage, sweepGroupCalls, type MeetingKind } from "@/lib/group-calls";
 
 export type StartGroupCallResult = { callId: string } | { error: string };
 
-/** Crée un appel de groupe (réunion RealtimeKit) et prévient les invités. */
-export async function startGroupCall(kind: Pool, inviteeIds: string[]): Promise<StartGroupCallResult> {
-  if (kind !== "audio" && kind !== "video") return { error: "Type d’appel invalide." };
-  if (!rtkEnabled()) return { error: "Les appels de groupe ne sont pas encore configurés (Cloudflare RealtimeKit)." };
+function ring(
+  supabase: Awaited<ReturnType<typeof getFamilyContext>>["supabase"],
+  userIds: string[],
+  callId: string,
+  kind: MeetingKind,
+  from: string,
+) {
+  after(() =>
+    sendPush(
+      userIds,
+      {
+        title: kind === "video" ? "📹 Réunion vidéo de la famille" : "📞 Réunion audio de la famille",
+        body: `${from} vous invite à rejoindre la réunion`,
+        url: `/appels/groupe/${callId}`,
+        tag: `group-${callId}`,
+        call: true,
+      },
+      supabase,
+    ),
+  );
+}
+
+/** Crée une réunion familiale et fait sonner les téléphones des invités. */
+export async function startGroupCall(kind: MeetingKind, inviteeIds: string[]): Promise<StartGroupCallResult> {
+  if (kind !== "audio" && kind !== "video") return { error: "Type de réunion invalide." };
 
   const { supabase, members, userId, profile } = await getFamilyContext();
   const invitees = [...new Set(inviteeIds)].filter((id) => id !== userId && members.some((m) => m.id === id));
-  if (invitees.length === 0) return { error: "Choisissez au moins une personne à appeler." };
+  if (invitees.length === 0) return { error: "Choisissez au moins une personne à inviter." };
 
-  const max = quotaSettings().maxParticipants[kind];
+  const max = MEETING_LIMITS[kind];
   if (invitees.length + 1 > max) {
     return {
       error:
         kind === "video"
-          ? `Un appel vidéo de groupe accueille ${max} personnes au maximum (vous compris).`
-          : `Un appel audio de groupe accueille ${max} personnes au maximum.`,
+          ? `Une réunion vidéo accueille ${max} personnes au maximum (vous compris).`
+          : `Une réunion audio accueille ${max} personnes au maximum.`,
     };
   }
 
   await sweepGroupCalls(supabase);
-  const admins = members.filter((m) => m.role === "admin").map((m) => m.id);
-  const quota = await enforceQuota(supabase, admins);
-  if (!quota) return { error: "Impossible de vérifier le quota d’appels. Réessayez dans un instant." };
-  if (!canJoin(quota.pools[kind])) return { error: quotaMessage(kind) };
+  const { data: callId, error } = await supabase.rpc("gc_create", { p_kind: kind, p_max: max, p_invitees: invitees });
+  if (error || !callId) return { error: groupErrorMessage(error, "Impossible de lancer la réunion.") };
 
-  const { data: callId, error } = await supabase.rpc("gc_create", {
-    p_kind: kind,
-    p_max: max,
-    p_invitees: invitees,
-  });
-  if (error || !callId) return { error: groupErrorMessage(error, "Impossible de lancer l’appel de groupe.") };
-
-  try {
-    const meetingId = await createMeeting(`Family Barry – appel ${kind === "video" ? "vidéo" : "audio"} de groupe`);
-    const { error: linkError } = await supabase.rpc("gc_set_meeting", { p_call: callId, p_meeting: meetingId });
-    if (linkError) throw linkError;
-  } catch (e) {
-    console.error("[appels de groupe] création de la réunion :", e instanceof Error ? e.message : e);
-    await supabase.rpc("gc_end_call", { p_call: callId, p_reason: "setup_failed" });
-    return { error: "Le service d’appels de groupe ne répond pas. Réessayez dans un instant." };
-  }
-
-  after(() =>
-    sendPush(invitees, {
-      title: kind === "video" ? "📹 Appel vidéo de groupe" : "📞 Appel audio de groupe",
-      body: `${profile.display_name} vous invite à un appel de groupe`,
-      url: `/appels/groupe/${callId}`,
-      tag: `group-${callId}`,
-      call: true,
-    }, supabase),
-  );
+  ring(supabase, invitees, callId as string, kind, profile.display_name);
+  revalidatePath("/appels");
   return { callId: callId as string };
+}
+
+/** Invite d'autres membres pendant la réunion (réservé aux personnes connectées). */
+export async function inviteToGroupCall(callId: string, userIds: string[]): Promise<{ ok?: number; error?: string }> {
+  if (!/^[0-9a-f-]{36}$/i.test(callId)) return { error: "Réunion introuvable." };
+  const { supabase, profile } = await getFamilyContext();
+  const { data, error } = await supabase.rpc("gc_invite", { p_call: callId, p_users: [...new Set(userIds)] });
+  if (error) return { error: groupErrorMessage(error, "Impossible d’inviter pour le moment.") };
+  const invited = (data ?? []) as string[];
+  if (invited.length) {
+    const { data: call } = await supabase.from("group_calls").select("kind").eq("id", callId).single<{ kind: MeetingKind }>();
+    ring(supabase, invited, callId, call?.kind ?? "video", profile.display_name);
+  }
+  return { ok: invited.length };
 }

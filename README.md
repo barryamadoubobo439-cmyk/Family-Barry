@@ -13,7 +13,7 @@ L'espace privé de la famille : **appels audio et vidéo**, **messages écrits e
 |---|---|
 | Accueil | Résumé : solde, tâches à faire, articles à acheter, prochains événements, derniers messages |
 | Appels | Appel audio ou vidéo à un membre : sonnerie, décrocher/refuser, micro, caméra, retourner la caméra, historique. **Appels de groupe** : audio jusqu'à 50 personnes, vidéo de 2 à 4 personnes, invitation qui sonne chez chacun, rejoindre un appel en cours |
-| Administration | (administrateurs) Quota mensuel Cloudflare RealtimeKit : consommé, restant, alertes, blocage avant toute facturation, relevé Cloudflare |
+| Administration | (administrateurs) Réunions du mois, minutes, état du relais TURN et vérifications de configuration |
 | Assistant IA | Bouton 🎤 **Assistant** sur toutes les pages : on parle en français (ou on écrit). Tous les membres posent leurs questions sur les finances (qui n'a pas payé, total des dépenses du mois, solde…). Les administrateurs dictent recettes, dépenses et paiements de cotisation : l'assistant prépare un récapitulatif modifiable, **rien n'est enregistré sans « Confirmer »**. Claude Haiku 5.5, désactivé tant que `ANTHROPIC_API_KEY` est absente |
 | Messages | Fil familial : messages écrits **et vocaux** (jusqu'à 5 min), mis à jour automatiquement |
 | Finances | Solde, recettes, dépenses, historique filtrable par type et par mois ; cotisations avec suivi par membre (payé / partiel / à payer). Montants en francs guinéens (GNF). Saisie réservée aux administrateurs, consultation pour tous |
@@ -37,11 +37,10 @@ Le créateur de la famille en est l'administrateur ; s'il part, le plus ancien m
 - Appels : WebRTC d'appareil à appareil (chiffré de bout en bout), signalisation par Supabase Realtime
   (canaux privés réservés aux deux participants), relais [Cloudflare TURN](https://developers.cloudflare.com/realtime/turn/)
   pour les réseaux qui bloquent la connexion directe, pour les appels à deux (gratuits, hors quota).
-- Appels de groupe : [Cloudflare RealtimeKit](https://developers.cloudflare.com/realtime/realtimekit/)
-  (SDK `@cloudflare/realtimekit`, interface sur mesure). Audio en preset « Voice » (facturé comme
-  participant *audio seul*), vidéo en preset « Group call ». Le serveur crée une réunion par appel et
-  un jeton par connexion ; un registre (`group_call_attendance`) compte les minutes-participants et
-  bloque les appels avant la fin du quota gratuit.
+- Réunions familiales (appels de groupe) : WebRTC en maillage (chaque participant relié aux autres),
+  signalisation et présence par un canal Supabase Realtime privé `meet:<id>` ; 6 personnes en vidéo,
+  12 en audio, débit adapté au nombre de participants, relais TURN Cloudflare partagé avec les appels à deux.
+  Gratuit, sans jeton API ni quota de minutes.
 - Messages vocaux : enregistrés dans le navigateur, stockés dans un espace Supabase Storage privé par famille,
   écoutés via des liens temporaires (1 h).
 - Notifications : Web Push (service worker `public/sw.js`, clés VAPID).
@@ -58,7 +57,7 @@ src/
     api/group-calls/      appels de groupe : jeton, signe de vie, départ, fin, ménage planifié
   components/             composants d'interface
     calls/                appels à deux (sonnerie, WebRTC, écran d'appel)
-    group-calls/          appels de groupe RealtimeKit (salle, invitations, lancement)
+    group-calls/          réunions familiales (moteur WebRTC, salle, invitations, lancement)
   lib/                    accès aux données, Supabase, dates et fuseaux horaires
   proxy.ts                rafraîchit la session et protège les pages privées
 supabase/migrations/      schéma de la base et règles de sécurité

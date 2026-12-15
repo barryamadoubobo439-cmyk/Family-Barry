@@ -25,15 +25,19 @@ export function GroupCallInvites({ userId, names }: { userId: string; names: Rec
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const show = async (callId: string) => {
+    /** Fait sonner une invitation récente (à la création ou pendant une réunion en cours). */
+    const show = async (callId: string, invitedAt: string, invitedBy: string | null) => {
+      if (Date.now() - +new Date(invitedAt) > RING_MS) return;
+      if (invitedBy === userId) return;
       const { data: call } = await supabase
         .from("group_calls")
-        .select("id, kind, status, created_by, created_at")
+        .select("id, kind, status, created_by")
         .eq("id", callId)
-        .maybeSingle<{ id: string; kind: "audio" | "video"; status: string; created_by: string | null; created_at: string }>();
-      if (cancelled || !call || call.status !== "active" || call.created_by === userId) return;
-      if (Date.now() - +new Date(call.created_at) > RING_MS) return;
-      setInvite({ callId, kind: call.kind, from: (call.created_by && names[call.created_by]) || "Un proche", fromId: call.created_by });
+        .maybeSingle<{ id: string; kind: "audio" | "video"; status: string; created_by: string | null }>();
+      if (cancelled || !call || call.status !== "active") return;
+      const fromId = invitedBy ?? call.created_by;
+      if (fromId === userId) return;
+      setInvite({ callId, kind: call.kind, from: (fromId && names[fromId]) || "Un proche", fromId });
       clearTimeout(timer);
       timer = setTimeout(() => setInvite((i) => (i?.callId === callId ? null : i)), RING_MS);
     };
@@ -43,7 +47,10 @@ export function GroupCallInvites({ userId, names }: { userId: string; names: Rec
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "group_call_invites", filter: `user_id=eq.${userId}` },
-        ({ new: row }) => void show((row as { call_id: string }).call_id),
+        ({ new: row }) => {
+          const r = row as { call_id: string; created_at: string; invited_by: string | null };
+          void show(r.call_id, r.created_at, r.invited_by ?? null);
+        },
       )
       .on(
         "postgres_changes",
@@ -61,12 +68,13 @@ export function GroupCallInvites({ userId, names }: { userId: string; names: Rec
       // Invitation reçue juste avant l'ouverture de l'application.
       const { data } = await supabase
         .from("group_call_invites")
-        .select("call_id, created_at")
+        .select("call_id, created_at, invited_by")
         .eq("user_id", userId)
         .gt("created_at", new Date(Date.now() - RING_MS).toISOString())
         .order("created_at", { ascending: false })
         .limit(1);
-      if (data?.[0]) void show(data[0].call_id);
+      const last = data?.[0] as { call_id: string; created_at: string; invited_by: string | null } | undefined;
+      if (last) void show(last.call_id, last.created_at, last.invited_by);
     })();
 
     return () => {
@@ -83,7 +91,7 @@ export function GroupCallInvites({ userId, names }: { userId: string; names: Rec
   return (
     <div
       role="alertdialog"
-      aria-label="Invitation à un appel de groupe"
+      aria-label="Invitation à une réunion familiale"
       className="fixed inset-x-3 top-3 z-[60] mx-auto max-w-md rounded-2xl bg-stone-900 p-4 text-white shadow-2xl"
     >
       <Ringer mode="incoming" />
@@ -91,9 +99,9 @@ export function GroupCallInvites({ userId, names }: { userId: string; names: Rec
         <Avatar id={visible.fromId ?? "x"} name={visible.from} size="lg" className="animate-pulse ring-2 ring-white/30" />
         <div className="min-w-0">
           <p className="font-semibold">
-            {visible.kind === "video" ? "📹 Appel vidéo de groupe" : "📞 Appel audio de groupe"}
+            {visible.kind === "video" ? "📹 Réunion vidéo familiale" : "📞 Réunion audio familiale"}
           </p>
-          <p className="text-sm text-stone-300">{visible.from} vous invite à rejoindre l’appel.</p>
+          <p className="text-sm text-stone-300">{visible.from} vous invite à rejoindre la réunion.</p>
         </div>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -109,7 +117,7 @@ export function GroupCallInvites({ userId, names }: { userId: string; names: Rec
           className="rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold hover:bg-emerald-700"
           onClick={() => {
             setInvite(null);
-            router.push(`/appels/groupe/${visible.callId}`);
+            router.push(`/appels/groupe/${visible.callId}?go=1`);
           }}
         >
           Rejoindre

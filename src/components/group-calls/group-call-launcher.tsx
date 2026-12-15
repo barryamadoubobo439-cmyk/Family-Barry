@@ -11,13 +11,10 @@ export function GroupCallLauncher({
   members,
   maxAudio,
   maxVideo,
-  blocked,
 }: {
   members: Member[];
   maxAudio: number;
   maxVideo: number;
-  /** Types d'appels suspendus (quota atteint). */
-  blocked: { audio: boolean; video: boolean };
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<string[]>([]);
@@ -34,7 +31,7 @@ export function GroupCallLauncher({
     startTransition(async () => {
       const result = await startGroupCall(kind, selected);
       if ("error" in result) setError(result.error);
-      else router.push(`/appels/groupe/${result.callId}`);
+      else router.push(`/appels/groupe/${result.callId}?go=1`);
     });
   };
 
@@ -42,7 +39,8 @@ export function GroupCallLauncher({
     <div className="card space-y-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-stone-600">
-          Choisissez les personnes à appeler ({total} participant{total > 1 ? "s" : ""} avec vous).
+          Choisissez les personnes à inviter ({total} participant{total > 1 ? "s" : ""} avec vous). Leur téléphone sonnera ;
+          les autres membres pourront aussi rejoindre la réunion.
         </p>
         <button
           type="button"
@@ -79,25 +77,23 @@ export function GroupCallLauncher({
         <button
           type="button"
           className="btn-primary"
-          disabled={pending || selected.length === 0 || total > maxAudio || blocked.audio}
-          onClick={() => launch("audio")}
+          disabled={pending || selected.length === 0 || total > maxVideo}
+          onClick={() => launch("video")}
         >
-          📞 Appel audio de groupe
+          📹 Réunion vidéo
         </button>
         <button
           type="button"
           className="btn-secondary"
-          disabled={pending || selected.length === 0 || total > maxVideo || blocked.video}
-          onClick={() => launch("video")}
+          disabled={pending || selected.length === 0 || total > maxAudio}
+          onClick={() => launch("audio")}
         >
-          📹 Vidéo de groupe
+          📞 Réunion audio
         </button>
       </div>
       <p className="text-xs text-stone-500">
-        Audio : jusqu’à {maxAudio} personnes. Vidéo : {maxVideo} personnes au maximum.
-        {total > maxVideo && selected.length > 0 && !blocked.video && " Réduisez la sélection pour la vidéo."}
-        {blocked.audio && " Appels audio de groupe suspendus ce mois-ci (quota)."}
-        {blocked.video && " Appels vidéo de groupe suspendus ce mois-ci (quota)."}
+        {pending ? "Création de la réunion…" : `Vidéo : ${maxVideo} personnes au maximum. Audio : jusqu’à ${maxAudio} personnes. Gratuit, sans limite de minutes.`}
+        {total > maxVideo && selected.length > 0 && " Réduisez la sélection pour la vidéo."}
       </p>
     </div>
   );

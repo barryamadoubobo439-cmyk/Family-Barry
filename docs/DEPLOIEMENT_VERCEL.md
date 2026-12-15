@@ -86,22 +86,19 @@ Sans ces variables, l'application reste fonctionnelle mais certains appels peuve
 Supabase → **Realtime → Settings** → désactivez **Allow public access**. L'application n'utilise que des
 canaux privés ; ce réglage interdit en plus tout canal public.
 
-## 10. Appels de groupe : Cloudflare RealtimeKit
+## 10. Réunions familiales (appels de groupe)
 
-Les appels à deux restent en direct (gratuits). Les appels de groupe passent par RealtimeKit.
+Les réunions n'ont besoin d'**aucun compte payant ni d'aucun jeton API** : chaque participant est relié
+directement aux autres (WebRTC « maillage »), la signalisation passe par un canal Supabase Realtime privé
+(`meet:<id>`, réservé à la famille et à la réunion en cours).
 
-1. **Jeton API** : Cloudflare → *My Profile → API Tokens → Create Token → Create Custom Token*,
-   permission **Account → Realtime → Realtime Admin** (Edit), limitée à votre compte.
-2. **Application RealtimeKit** : Cloudflare → *Realtime → RealtimeKit → Create App* (nom : *Family Barry*).
-   Notez l'**App ID**. L'**Account ID** est dans la barre d'adresse du tableau de bord ou sur la page
-   *Overview* d'un domaine. Les deux presets (`family_barry_voice` en type *Voice*, `family_barry_video`
-   en type *Group call*) sont créés automatiquement au premier appel de groupe.
-3. Dans Vercel, ajoutez `CLOUDFLARE_ACCOUNT_ID`, `REALTIMEKIT_APP_ID`, `CLOUDFLARE_API_TOKEN`,
-   `CRON_SECRET` (une longue chaîne aléatoire, par exemple `openssl rand -hex 32`) et vérifiez que
-   `SUPABASE_SECRET_KEY` est présente (ménage planifié et alertes), puis redéployez.
-4. **Cycle de facturation** : si votre facture Cloudflare ne démarre pas le 1er du mois, indiquez le jour
-   dans `RTK_BILLING_CYCLE_DAY` (Cloudflare → *Manage Account → Billing*).
-5. **Ménage chaque minute** (recommandé) : dans Supabase → *SQL Editor*, en remplaçant l'adresse et le secret :
+- Limites : **6 personnes en vidéo**, **12 en audio** (au-delà, la connexion montante d'un téléphone sature).
+- Le débit vidéo envoyé s'adapte au nombre de participants (900 kb/s à deux, 300 kb/s à six).
+- **Fortement recommandé** : le relais TURN Cloudflare (section 7, gratuit jusqu'à 1 000 Go/mois). Sans lui,
+  certaines connexions 4G ou de box n'arrivent pas à se relier directement ; avec lui, ça passe toujours.
+- Ménage : les présences sans signe de vie depuis 75 s sont fermées automatiquement (à chaque activité des
+  membres). Une personne dont le téléphone s'est mis en veille est réinscrite à son retour.
+- Ménage planifié facultatif : `CRON_SECRET` + tâche pg_cron appelant `/api/group-calls/sweep` :
 
    ```sql
    create extension if not exists pg_cron;
@@ -113,21 +110,6 @@ Les appels à deux restent en direct (gratuits). Les appels de groupe passent pa
      );
    $$);
    ```
-
-   Sans cette tâche, le ménage a lieu à chaque activité des membres (ouverture de la page Appels,
-   signes de vie des appels en cours), ce qui suffit dans la plupart des cas.
-
-### Quota et facturation
-
-- Gratuit chaque mois : **10 000 minutes-participants audio seul** et **10 000 minutes-participants
-  audio/vidéo**. Au-delà : 0,0005 $/min (audio seul) et 0,002 $/min (audio/vidéo).
-- Une minute-participant = une personne connectée une minute : 10 personnes × 30 min = 300 minutes.
-- Family Barry bloque les nouveaux appels de groupe à 95 % du quota (moins une réserve de 5 minutes par
-  personne connectée) et coupe les appels en cours à la limite. Alerte push aux administrateurs à 80 %.
-- Aucun dépassement payant n'est possible tant que `RTK_AUDIO_AUTHORIZED_OVERAGE_MINUTES` et
-  `RTK_VIDEO_AUTHORIZED_OVERAGE_MINUTES` valent 0 (valeur par défaut).
-- Suivi : page **Administration** (menu *Plus*, administrateurs), et côté Cloudflare dans
-  *Manage Account → Billing → Billable Usage*.
 
 ## 11. Assistant IA Family Barry (Claude Haiku 5.5)
 

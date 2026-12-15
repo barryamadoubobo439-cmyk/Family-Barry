@@ -7,8 +7,7 @@ import { getFamilyContext } from "@/lib/data";
 import Link from "next/link";
 import { GroupCallLauncher } from "@/components/group-calls/group-call-launcher";
 import { formatDateTime, getTimeZone } from "@/lib/time";
-import { rtkEnabled } from "@/lib/realtimekit";
-import { getQuotaStatus, quotaSettings } from "@/lib/rtk-quota";
+import { MEETING_LIMITS } from "@/lib/group-calls";
 
 export const metadata: Metadata = { title: "Appels" };
 
@@ -34,14 +33,11 @@ type GroupCallRow = {
   group_call_attendance: { user_id: string | null; joined_at: string; left_at: string | null }[];
 };
 
-/** Minutes-participants d'un appel de groupe (ce que Cloudflare décompte). */
-function participantMinutes(call: GroupCallRow) {
-  const now = Date.now();
-  const secs = call.group_call_attendance.reduce(
-    (sum, a) => sum + Math.max(0, ((a.left_at ? +new Date(a.left_at) : now) - +new Date(a.joined_at)) / 1000),
-    0,
-  );
-  return secs / 60;
+/** Durée d'une réunion terminée (de la création à la fin). */
+function meetingDuration(call: GroupCallRow) {
+  if (!call.ended_at) return null;
+  const min = Math.max(0, Math.round((+new Date(call.ended_at) - +new Date(call.created_at)) / 60000));
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
 }
 
 function duration(call: CallRow) {
@@ -73,22 +69,17 @@ export default async function CallsPage() {
     .returns<CallRow[]>();
   const names = new Map(members.map((m) => [m.id, m.display_name]));
 
-  const groupEnabled = rtkEnabled();
-  const settings = quotaSettings();
-  const [{ data: groupCalls }, quota] = await Promise.all([
-    supabase
-      .from("group_calls")
-      .select(
-        "id, kind, status, created_by, created_at, ended_at, group_call_invites(user_id), group_call_attendance(user_id, joined_at, left_at)",
-      )
-      .order("created_at", { ascending: false })
-      .limit(15)
-      .returns<GroupCallRow[]>(),
-    groupEnabled ? getQuotaStatus(supabase).catch(() => null) : Promise.resolve(null),
-  ]);
-  const activeGroup = (groupCalls ?? []).filter(
-    (c) => c.status === "active" && (c.created_by === userId || c.group_call_invites.some((i) => i.user_id === userId)),
-  );
+  await supabase.rpc("gc_sweep");
+  const { data: groupCalls } = await supabase
+    .from("group_calls")
+    .select(
+      "id, kind, status, created_by, created_at, ended_at, group_call_invites(user_id), group_call_attendance(user_id, joined_at, left_at)",
+    )
+    .order("created_at", { ascending: false })
+    .limit(15)
+    .returns<GroupCallRow[]>();
+  // Toute la famille voit les réunions en cours et peut les rejoindre.
+  const activeGroup = (groupCalls ?? []).filter((c) => c.status === "active");
 
   return (
     <div className="space-y-6">
@@ -127,24 +118,40 @@ export default async function CallsPage() {
 
       {activeGroup.length > 0 && (
         <section>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">En cours</h2>
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Réunions en cours</h2>
           <ul className="space-y-2">
             {activeGroup.map((c) => {
-              const present = new Set(c.group_call_attendance.filter((a) => !a.left_at).map((a) => a.user_id));
+              const present = [...new Set(c.group_call_attendance.filter((a) => !a.left_at).map((a) => a.user_id))].filter(
+                (id): id is string => Boolean(id),
+              );
+              const host = (c.created_by && names.get(c.created_by)) ?? "Un proche";
               return (
-                <li key={c.id} className="card flex items-center gap-3">
-                  <KindAvatar id={c.created_by} name={(c.created_by && names.get(c.created_by)) || "?"} kind={c.kind} />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">
-                      {c.kind === "video" ? "Vidéo" : "Audio"} de groupe ·{" "}
-                      {(c.created_by && names.get(c.created_by)) ?? "Un proche"}
-                    </p>
-                    <p className="text-xs text-stone-500">
-                      {present.size} personne{present.size > 1 ? "s" : ""} connectée{present.size > 1 ? "s" : ""}
-                    </p>
+                <li key={c.id} className="card flex flex-col gap-3 border-emerald-200 bg-emerald-50/60 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <span className="relative flex h-3 w-3 shrink-0" aria-hidden>
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">
+                        Réunion {c.kind === "video" ? "vidéo" : "audio"} · organisée par {host}
+                      </p>
+                      <div className="mt-1 flex items-center gap-2">
+                        <span className="flex -space-x-2">
+                          {present.slice(0, 6).map((id) => (
+                            <Avatar key={id} id={id} name={names.get(id) ?? "?"} size="sm" className="ring-2 ring-white" />
+                          ))}
+                        </span>
+                        <span className="text-xs text-stone-600">
+                          {present.length === 0
+                            ? "En attente des participants"
+                            : `${present.length} personne${present.length > 1 ? "s" : ""} dans la réunion`}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <Link href={`/appels/groupe/${c.id}`} className="btn-primary">
-                    Rejoindre
+                  <Link href={`/appels/groupe/${c.id}`} className="btn-primary bg-emerald-600 hover:bg-emerald-700">
+                    {present.includes(userId) ? "Revenir dans la réunion" : "Rejoindre"}
                   </Link>
                 </li>
               );
@@ -154,26 +161,16 @@ export default async function CallsPage() {
       )}
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Appel de groupe</h2>
-        {!groupEnabled ? (
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Nouvelle réunion familiale</h2>
+        {others.length === 0 ? (
           <p className="card text-sm text-stone-500">
-            Les appels de groupe seront disponibles dès que Cloudflare RealtimeKit sera configuré par
-            l’administrateur.
-          </p>
-        ) : others.length < 2 ? (
-          <p className="card text-sm text-stone-500">
-            Il faut au moins trois membres dans la famille pour un appel de groupe. Pour appeler une seule
-            personne, utilisez les boutons ci-dessus.
+            Invitez d’abord des proches depuis la page Famille pour organiser une réunion.
           </p>
         ) : (
           <GroupCallLauncher
             members={others.map((m) => ({ id: m.id, display_name: m.display_name }))}
-            maxAudio={settings.maxParticipants.audio}
-            maxVideo={settings.maxParticipants.video}
-            blocked={{
-              audio: quota?.pools.audio.level === "blocked",
-              video: quota?.pools.video.level === "blocked",
-            }}
+            maxAudio={MEETING_LIMITS.audio}
+            maxVideo={MEETING_LIMITS.video}
           />
         )}
       </section>
@@ -181,7 +178,7 @@ export default async function CallsPage() {
       {(groupCalls ?? []).some((c) => c.status !== "active") && (
         <section>
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">
-            Appels de groupe récents
+            Réunions récentes
           </h2>
           <ul className="card divide-y divide-stone-100 p-0 sm:p-0">
             {(groupCalls ?? [])
@@ -193,11 +190,11 @@ export default async function CallsPage() {
                     <KindAvatar id={c.created_by} name={(c.created_by && names.get(c.created_by)) || "?"} kind={c.kind} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">
-                        Groupe · {(c.created_by && names.get(c.created_by)) ?? "Ancien membre"}
+                        Réunion · {(c.created_by && names.get(c.created_by)) ?? "Ancien membre"}
                       </p>
                       <p className="text-xs text-stone-500">
-                        {formatDateTime(c.created_at, tz)} · {people} participant{people > 1 ? "s" : ""} ·{" "}
-                        {Math.ceil(participantMinutes(c))} min-participants
+                        {formatDateTime(c.created_at, tz)} · {people} participant{people > 1 ? "s" : ""}
+                        {meetingDuration(c) ? ` · ${meetingDuration(c)}` : ""}
                       </p>
                     </div>
                   </li>

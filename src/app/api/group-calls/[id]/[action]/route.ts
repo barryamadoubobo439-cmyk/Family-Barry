@@ -1,12 +1,9 @@
 import { NextResponse } from "next/server";
 import { after } from "next/server";
 import { getFamilyContext } from "@/lib/data";
-import { addParticipant, kickParticipants, rtkEnabled } from "@/lib/realtimekit";
-import { canJoin, mustStop, quotaMessage, type Pool } from "@/lib/rtk-quota";
-import { endMeeting, enforceQuota, groupErrorMessage, sweepGroupCalls } from "@/lib/group-calls";
+import { groupErrorMessage, sweepGroupCalls } from "@/lib/group-calls";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MAX_DURATION_MIN: Record<Pool, number> = { audio: 180, video: 90 };
 
 function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -22,63 +19,27 @@ async function readAttendance(request: Request) {
 }
 
 /**
- * Appels de groupe :
- *  POST /api/group-calls/:id/join       → jeton RealtimeKit pour rejoindre
- *  POST /api/group-calls/:id/heartbeat  → signe de vie (toutes les 20 s) + contrôle du quota
+ * Réunions familiales :
+ *  POST /api/group-calls/:id/join       → réserve une place (une connexion par personne)
+ *  POST /api/group-calls/:id/heartbeat  → signe de vie (toutes les 20 s)
  *  POST /api/group-calls/:id/leave      → départ (aussi envoyé par sendBeacon à la fermeture)
- *  POST /api/group-calls/:id/end        → termine l'appel pour tous (créateur ou administrateur)
+ *  POST /api/group-calls/:id/end        → termine la réunion pour tous (créateur ou administrateur)
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/group-calls/[id]/[action]">) {
   const { id, action } = await ctx.params;
-  if (!UUID.test(id)) return json({ error: "Appel introuvable." }, 404);
-  if (!rtkEnabled()) return json({ error: "Les appels de groupe ne sont pas configurés." }, 503);
-
-  const { supabase, profile, members, userId } = await getFamilyContext();
-  const admins = members.filter((m) => m.role === "admin").map((m) => m.id);
+  if (!UUID.test(id)) return json({ error: "Réunion introuvable." }, 404);
+  const { supabase } = await getFamilyContext();
 
   if (action === "join") {
-    const { data: call } = await supabase
-      .from("group_calls")
-      .select("id, kind, status, created_at")
-      .eq("id", id)
-      .maybeSingle<{ id: string; kind: Pool; status: string; created_at: string }>();
-    if (!call) return json({ error: "Appel introuvable." }, 404);
-    if (call.status !== "active") return json({ error: "Cet appel est terminé." }, 410);
-
     await sweepGroupCalls(supabase);
-    const quota = await enforceQuota(supabase, admins);
-    if (!quota) return json({ error: "Impossible de vérifier le quota d’appels." }, 503);
-    if (!canJoin(quota.pools[call.kind])) return json({ error: quotaMessage(call.kind), quota: true }, 403);
-
     const { data: reserved, error } = await supabase
       .rpc("gc_reserve_attendance", { p_call: id })
-      .single<{ attendance_id: string; previous_participants: string[]; meeting_id: string; kind: Pool }>();
+      .single<{ attendance_id: string; kind: "audio" | "video" }>();
     if (error || !reserved) {
-      return json({ error: groupErrorMessage(error, "Impossible de rejoindre l’appel.") }, 409);
+      const status = error?.message?.includes("call_ended") ? 410 : error?.message?.includes("not_found") ? 404 : 409;
+      return json({ error: groupErrorMessage(error, "Impossible de rejoindre la réunion.") }, status);
     }
-
-    try {
-      // Une ancienne connexion de la même personne (autre onglet, rechargement) est expulsée :
-      // chaque onglet connecté serait facturé séparément.
-      await kickParticipants(reserved.meeting_id, reserved.previous_participants);
-      const expiresOn = new Date(+new Date(call.created_at) + (MAX_DURATION_MIN[call.kind] + 5) * 60_000);
-      const { participantId, token } = await addParticipant(reserved.meeting_id, {
-        name: profile.display_name,
-        voice: reserved.kind === "audio",
-        customId: `${userId}:${reserved.attendance_id}`,
-        expiresOn,
-      });
-      const { error: attachError } = await supabase.rpc("gc_attach_participant", {
-        p_attendance: reserved.attendance_id,
-        p_participant: participantId,
-      });
-      if (attachError) throw attachError;
-      return json({ token, attendanceId: reserved.attendance_id, kind: reserved.kind });
-    } catch (e) {
-      console.error("[appels de groupe] jeton :", e instanceof Error ? e.message : e);
-      await supabase.rpc("gc_close_attendance", { p_attendance: reserved.attendance_id, p_reason: "error" });
-      return json({ error: "Le service d’appels de groupe ne répond pas. Réessayez." }, 502);
-    }
+    return json({ attendanceId: reserved.attendance_id, kind: reserved.kind });
   }
 
   if (action === "heartbeat") {
@@ -86,38 +47,42 @@ export async function POST(request: Request, ctx: RouteContext<"/api/group-calls
     if (!attendanceId) return json({ error: "Requête invalide." }, 400);
     const { data: state } = await supabase.rpc("gc_heartbeat", { p_attendance: attendanceId });
     after(() => sweepGroupCalls(supabase));
-    if (state !== "active") return json({ status: "ended" });
-
-    const { data: call } = await supabase.from("group_calls").select("kind").eq("id", id).maybeSingle<{ kind: Pool }>();
-    const quota = await enforceQuota(supabase, admins);
-    const usage = call && quota ? quota.pools[call.kind] : null;
-    if (usage && mustStop(usage)) return json({ status: "quota", message: quotaMessage(call!.kind) });
-    return json({
-      status: "active",
-      quota: usage
-        ? { level: usage.level, remainingMinutes: Math.floor(usage.remainingBeforeLimit) }
-        : null,
-    });
+    if (state === "active") return json({ status: "active" });
+    // Présence fermée alors que la réunion continue (téléphone en veille plus de 75 s) :
+    // on réinscrit la personne au lieu de l'exclure.
+    // (Pas si la personne est revenue depuis un autre appareil : left_reason « rejoined ».)
+    const [{ data: call }, { data: previous }] = await Promise.all([
+      supabase.from("group_calls").select("status").eq("id", id).maybeSingle<{ status: string }>(),
+      supabase
+        .from("group_call_attendance")
+        .select("left_reason")
+        .eq("id", attendanceId)
+        .maybeSingle<{ left_reason: string | null }>(),
+    ]);
+    if (call?.status === "active" && previous?.left_reason === "stale") {
+      const { data: reserved } = await supabase
+        .rpc("gc_reserve_attendance", { p_call: id })
+        .maybeSingle<{ attendance_id: string }>();
+      if (reserved?.attendance_id) return json({ status: "active", attendanceId: reserved.attendance_id });
+    }
+    return json({ status: "ended" });
   }
 
   if (action === "leave") {
     const attendanceId = await readAttendance(request);
     if (!attendanceId) return json({ error: "Requête invalide." }, 400);
-    const { data } = await supabase.rpc("gc_close_attendance", { p_attendance: attendanceId, p_reason: "left" });
-    const row = (data as { meeting_id: string | null; participant_id: string | null }[] | null)?.[0];
-    if (row?.meeting_id && row.participant_id) {
-      await kickParticipants(row.meeting_id, [row.participant_id]).catch((e) =>
-        console.error("[appels de groupe] départ :", e instanceof Error ? e.message : e),
-      );
-    }
+    await supabase.rpc("gc_close_attendance", { p_attendance: attendanceId, p_reason: "left" });
     after(() => sweepGroupCalls(supabase));
     return json({ ok: true });
   }
 
   if (action === "end") {
-    const { data: meetingId } = await supabase.rpc("gc_end_call", { p_call: id, p_reason: "ended_by_host" });
-    if (!meetingId) return json({ error: "Seul l’initiateur ou un administrateur peut terminer l’appel." }, 403);
-    await endMeeting(meetingId as string);
+    const { error } = await supabase.rpc("gc_end_call", { p_call: id, p_reason: "ended_by_host" });
+    // gc_end_call ne termine la réunion que pour l'organisateur ou un administrateur : on vérifie l'état.
+    const { data: call } = await supabase.from("group_calls").select("status").eq("id", id).maybeSingle<{ status: string }>();
+    if (error || call?.status !== "ended") {
+      return json({ error: "Seul l’organisateur ou un administrateur peut terminer la réunion pour tous." }, 403);
+    }
     return json({ ok: true });
   }
 
