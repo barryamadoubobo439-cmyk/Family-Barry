@@ -48,3 +48,48 @@
     @apply text-2xl font-bold tracking-tight text-stone-900;
   }
 }
+
+/* ------------------------------------------------------------ messagerie */
+
+@keyframes msg-in-right {
+  from { opacity: 0; transform: translate(10px, 8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes msg-in-left {
+  from { opacity: 0; transform: translate(-10px, 8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes zoom-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes typing-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+.animate-msg-in-right { animation: msg-in-right 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: bottom right; }
+.animate-msg-in-left { animation: msg-in-left 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: bottom left; }
+.animate-pop-in { animation: pop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-fade-in { animation: fade-in 0.2s ease-out both; }
+.animate-zoom-in { animation: zoom-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.typing-dot {
+  @apply h-2 w-2 rounded-full bg-stone-400;
+  animation: typing-dot 1.1s infinite ease-in-out;
+}
+.chat-scroll { -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+
+/* Téléphone : pendant la conversation, la page ne défile pas derrière ; clavier ouvert = pas de barre du bas. */
+html.chat-lock, html.chat-lock body { overflow: hidden; overscroll-behavior: none; }
+html[data-kb] .bottom-nav { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-msg-in-right, .animate-msg-in-left, .animate-pop-in, .animate-fade-in, .animate-zoom-in, .typing-dot { animation: none; }
+}

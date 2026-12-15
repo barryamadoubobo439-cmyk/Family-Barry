@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { confirmAssistantProposal } from "@/app/(app)/assistant/actions";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/finance";
 import { formatMoney } from "@/lib/money";
@@ -67,13 +67,15 @@ const EXAMPLES_MEMBER = [
 
 export function AssistantLauncher({ isAdmin, members }: { isAdmin: boolean; members: Member[] }) {
   const [open, setOpen] = useState(false);
+  // Messagerie (téléphone) : le bouton masquerait la zone de rédaction.
+  const inChat = usePathname()?.startsWith("/messages");
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Ouvrir l'Assistant IA Family Barry"
-        className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-full bg-brand-600 py-3 pr-4 pl-3 font-semibold text-white shadow-lg shadow-brand-900/25 transition hover:bg-brand-700 active:scale-95 md:right-8 md:bottom-8"
+        className={`${inChat ? "hidden md:flex" : "flex"} fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 items-center gap-2 rounded-full bg-brand-600 py-3 pr-4 pl-3 font-semibold text-white shadow-lg shadow-brand-900/25 transition hover:bg-brand-700 active:scale-95 md:right-8 md:bottom-8`}
       >
         <MicIcon className="h-6 w-6" />
         <span className="text-sm">Assistant</span>

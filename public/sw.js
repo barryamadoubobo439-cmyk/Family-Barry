@@ -1,7 +1,7 @@
 // Service worker de Family Barry : notifications push (appels, messages) et mises à jour.
 // Aucune page n'est mise en cache : l'application est toujours chargée depuis le serveur,
 // ce qui évite de rester bloqué sur une ancienne version.
-const SW_VERSION = "2026-12-18.1";
+const SW_VERSION = "2026-12-19.1";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -76,6 +76,11 @@ self.addEventListener("push", (event) => {
       if (data.callId && (await focusedClient())) {
         const windows = await self.clients.matchAll({ type: "window" });
         windows.forEach((c) => c.postMessage({ type: "fb-call-push", callId: data.callId }));
+      }
+      // Conversation ouverte à l'écran : le message s'y affiche déjà (sauf iPhone, qui exige une notification).
+      if (data.tag === "messages" && !IS_APPLE) {
+        const client = await focusedClient();
+        if (client && new URL(client.url).pathname.startsWith("/messages")) return;
       }
       await showPush(data);
     })(),

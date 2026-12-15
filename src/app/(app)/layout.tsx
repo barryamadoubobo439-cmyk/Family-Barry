@@ -40,7 +40,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </Link>
       </aside>
 
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
+      <header data-app-header className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
         <Link href="/accueil" className="flex min-w-0 items-center gap-2">
           <Logo className="h-7 w-7" />
           <span className="truncate font-bold">{family.name}</span>

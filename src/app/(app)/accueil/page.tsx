@@ -55,7 +55,7 @@ export default async function DashboardPage() {
       .eq("bought", false),
     supabase
       .from("messages")
-      .select("id, author_id, body, audio_path, created_at")
+      .select("id, author_id, body, audio_path, image_path, created_at")
       .eq("family_id", familyId)
       .order("created_at", { ascending: false })
       .limit(3),
@@ -149,7 +149,7 @@ export default async function DashboardPage() {
               {messages.data.map((m) => (
                 <li key={m.id} className="text-sm">
                   <span className="font-medium">{(m.author_id && names.get(m.author_id)) ?? "Ancien membre"} : </span>
-                  <span className="line-clamp-2 text-stone-600">{m.audio_path ? "🎙️ Message vocal" : m.body}</span>
+                  <span className="line-clamp-2 text-stone-600">{m.audio_path ? "🎙️ Message vocal" : m.image_path ? `📷 ${m.body ?? "Photo"}` : m.body}</span>
                 </li>
               ))}
             </ul>
