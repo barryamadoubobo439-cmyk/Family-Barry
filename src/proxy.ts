@@ -44,6 +44,9 @@ export async function proxy(request: NextRequest) {
     return redirect;
   };
 
+  if (!isLoggedIn && pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "Non connecté" }, { status: 401 });
+  }
   if (!isLoggedIn && !PUBLIC_PATHS.includes(pathname)) return redirectTo("/connexion");
   if (isLoggedIn && (pathname === "/" || pathname === "/connexion")) return redirectTo("/accueil");
 
@@ -52,6 +55,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|sw.js|sounds/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

@@ -1,6 +1,7 @@
 # Family Barry
 
-L'espace privé de la famille : **tâches**, **liste de courses**, **agenda** et **messages**, partagés entre tous les membres.
+L'espace privé de la famille : **appels audio et vidéo**, **messages écrits et vocaux**, **finances familiales**,
+**tâches**, **liste de courses** et **agenda**, partagés entre tous les membres.
 
 - Application web responsive (ordinateur et téléphone), installable sur l'écran d'accueil.
 - Chaque famille ne voit que ses propres données (Row Level Security de Supabase).
@@ -10,13 +11,18 @@ L'espace privé de la famille : **tâches**, **liste de courses**, **agenda** et
 
 | Page | Ce qu'on peut faire |
 |---|---|
-| Accueil | Résumé : tâches à faire, articles à acheter, prochains événements, derniers messages |
+| Accueil | Résumé : solde, tâches à faire, articles à acheter, prochains événements, derniers messages |
+| Appels | Appel audio ou vidéo à un membre : sonnerie, décrocher/refuser, micro, caméra, retourner la caméra, historique |
+| Messages | Fil familial : messages écrits **et vocaux** (jusqu'à 5 min), mis à jour automatiquement |
+| Finances | Solde, recettes, dépenses, historique filtrable par type et par mois ; cotisations avec suivi par membre (payé / partiel / à payer). Montants en francs guinéens (GNF). Saisie réservée aux administrateurs, consultation pour tous |
 | Tâches | Ajouter, attribuer à un membre, échéance (retards signalés en rouge), cocher, filtrer, supprimer |
 | Courses | Ajouter avec quantité, cocher « acheté », vider le panier ; la liste se met à jour toute seule |
 | Agenda | Événements avec date, heure, lieu et détails, groupés par jour ; vue des événements passés |
-| Messages | Fil de discussion familial, mis à jour automatiquement ; chacun peut supprimer ses messages |
 | Famille | Membres, code d'invitation, renommer la famille (admin), quitter la famille |
 | Profil | Modifier son prénom, se déconnecter |
+
+Sur téléphone, la barre du bas donne accès à Accueil, Messages, Appels, Finances ; Tâches, Courses, Agenda,
+Famille et Profil sont sous « Plus ».
 
 **Inviter un proche** : il crée son compte, puis saisit le code à 8 caractères affiché sur la page *Famille*.
 Le créateur de la famille en est l'administrateur ; s'il part, le plus ancien membre le devient.
@@ -26,6 +32,12 @@ Le créateur de la famille en est l'administrateur ; s'il part, le plus ancien m
 - [Next.js 16](https://nextjs.org) (App Router, Server Components, Server Actions), TypeScript, Tailwind CSS 4
 - [Supabase](https://supabase.com) : authentification email + mot de passe et base PostgreSQL
 - Hébergement : [Vercel](https://vercel.com)
+- Appels : WebRTC d'appareil à appareil (chiffré de bout en bout), signalisation par Supabase Realtime
+  (canaux privés réservés aux deux participants), relais [Cloudflare TURN](https://developers.cloudflare.com/realtime/turn/)
+  pour les réseaux qui bloquent la connexion directe. Appels à deux personnes.
+- Messages vocaux : enregistrés dans le navigateur, stockés dans un espace Supabase Storage privé par famille,
+  écoutés via des liens temporaires (1 h).
+- Notifications : Web Push (service worker `public/sw.js`, clés VAPID).
 
 ```
 src/
@@ -34,8 +46,10 @@ src/
     connexion/            connexion et inscription
     auth/confirm/         lien de confirmation reçu par email
     bienvenue/            créer ou rejoindre une famille
-    (app)/                pages réservées aux membres (accueil, taches, courses, agenda, messages, famille, profil)
+    (app)/                pages réservées aux membres (accueil, appels, messages, finances, taches, courses, agenda, famille, profil, plus)
+    api/ice/              identifiants TURN temporaires (utilisateurs connectés uniquement)
   components/             composants d'interface
+    calls/                gestion des appels (sonnerie, WebRTC, écran d'appel)
   lib/                    accès aux données, Supabase, dates et fuseaux horaires
   proxy.ts                rafraîchit la session et protège les pages privées
 supabase/migrations/      schéma de la base et règles de sécurité
@@ -44,7 +58,7 @@ supabase/migrations/      schéma de la base et règles de sécurité
 ## Développement local
 
 ```bash
-cp .env.example .env.local   # contient déjà l'URL et la clé publique du projet Supabase
+cp .env.example .env.local   # puis compléter les clés (voir docs/DEPLOIEMENT_VERCEL.md)
 npm install
 npm run dev                  # http://localhost:3000
 npm run build && npm run lint

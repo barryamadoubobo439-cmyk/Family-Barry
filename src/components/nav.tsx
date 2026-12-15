@@ -2,22 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { MAIN_LINKS as MAIN, MORE_LINKS as MORE } from "@/lib/nav-links";
 
-const LINKS = [
-  { href: "/accueil", label: "Accueil", icon: "🏠" },
-  { href: "/taches", label: "Tâches", icon: "✅" },
-  { href: "/courses", label: "Courses", icon: "🛒" },
-  { href: "/agenda", label: "Agenda", icon: "📅" },
-  { href: "/messages", label: "Messages", icon: "💬" },
-  { href: "/famille", label: "Famille", icon: "👨‍👩‍👧‍👦" },
-] as const;
+
+const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 export function SideNav() {
   const pathname = usePathname();
+  const links = [...MAIN, ...MORE.filter((l) => l.href !== "/profil")];
   return (
     <nav aria-label="Navigation principale" className="flex flex-col gap-1">
-      {LINKS.map((link) => {
-        const active = pathname.startsWith(link.href);
+      {links.map((link) => {
+        const active = isActive(pathname, link.href);
         return (
           <Link
             key={link.href}
@@ -38,13 +34,15 @@ export function SideNav() {
 
 export function BottomNav() {
   const pathname = usePathname();
+  const moreActive = pathname === "/plus" || MORE.some((l) => isActive(pathname, l.href));
+  const links = [...MAIN, { href: "/plus", label: "Plus", icon: "☰" }];
   return (
     <nav
       aria-label="Navigation principale"
-      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      {LINKS.map((link) => {
-        const active = pathname.startsWith(link.href);
+      {links.map((link) => {
+        const active = link.href === "/plus" ? moreActive : isActive(pathname, link.href);
         return (
           <Link
             key={link.href}
@@ -54,7 +52,7 @@ export function BottomNav() {
               active ? "text-brand-700" : "text-stone-500"
             }`}
           >
-            <span aria-hidden className="text-lg leading-none">
+            <span aria-hidden className="text-xl leading-none">
               {link.icon}
             </span>
             {link.label}

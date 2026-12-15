@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PushToggle } from "@/components/push-toggle";
 import { getFamilyContext } from "@/lib/data";
+import { formatMoney } from "@/lib/money";
 import { formatDateTime, formatDueDate, getTimeZone, startOfTodayIso, todayIn } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Accueil" };
@@ -25,11 +27,11 @@ function Empty({ children }: { children: ReactNode }) {
 }
 
 export default async function DashboardPage() {
-  const { supabase, familyId, members, profile, userId } = await getFamilyContext();
+  const { supabase, familyId, members, profile, userId, family } = await getFamilyContext();
   const tz = await getTimeZone();
   const today = todayIn(tz);
 
-  const [tasks, events, shopping, messages] = await Promise.all([
+  const [tasks, events, shopping, messages, finance] = await Promise.all([
     supabase
       .from("tasks")
       .select("id, title, due_date, assigned_to", { count: "exact" })
@@ -52,11 +54,13 @@ export default async function DashboardPage() {
       .eq("bought", false),
     supabase
       .from("messages")
-      .select("id, author_id, body, created_at")
+      .select("id, author_id, body, audio_path, created_at")
       .eq("family_id", familyId)
       .order("created_at", { ascending: false })
       .limit(3),
+    supabase.rpc("finance_summary"),
   ]);
+  const balance = (finance.data as { balance: number }[] | null)?.[0]?.balance ?? 0;
   const names = new Map(members.map((m) => [m.id, m.display_name]));
   const hour = Number(new Intl.DateTimeFormat("fr-FR", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(new Date()));
   const greeting = hour < 5 || hour >= 18 ? "Bonsoir" : "Bonjour";
@@ -68,6 +72,19 @@ export default async function DashboardPage() {
           {greeting} {profile.display_name} 👋
         </h1>
         <p className="text-stone-600">Voici ce qui se passe dans la famille.</p>
+      </div>
+
+      <PushToggle compact />
+
+      <div className="grid grid-cols-2 gap-3">
+        <Link href="/appels" className="card flex items-center gap-3 hover:border-brand-300">
+          <span aria-hidden className="text-2xl">📞</span>
+          <span className="font-semibold">Appeler la famille</span>
+        </Link>
+        <Link href="/finances" className="card hover:border-brand-300">
+          <span className="block text-xs text-stone-600">Solde de la famille</span>
+          <span className="block text-lg font-bold break-words text-brand-700">{formatMoney(balance, family.currency)}</span>
+        </Link>
       </div>
 
       <div className="grid grid-cols-3 gap-3">
@@ -129,7 +146,7 @@ export default async function DashboardPage() {
               {messages.data.map((m) => (
                 <li key={m.id} className="text-sm">
                   <span className="font-medium">{(m.author_id && names.get(m.author_id)) ?? "Ancien membre"} : </span>
-                  <span className="line-clamp-2 text-stone-600">{m.body}</span>
+                  <span className="line-clamp-2 text-stone-600">{m.audio_path ? "🎙️ Message vocal" : m.body}</span>
                 </li>
               ))}
             </ul>

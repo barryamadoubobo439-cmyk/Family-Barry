@@ -2,26 +2,43 @@ import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Avatar } from "@/components/avatar";
 import { ActionForm, SubmitButton } from "@/components/form";
+import { VoicePlayer } from "@/components/voice-player";
+import { VoiceRecorder } from "@/components/voice-recorder";
 import { getFamilyContext } from "@/lib/data";
 import { formatDateTime, getTimeZone } from "@/lib/time";
 import { deleteMessage, postMessage } from "./actions";
 
 export const metadata: Metadata = { title: "Messages" };
 
-type Message = { id: string; author_id: string | null; body: string; created_at: string };
+type Message = {
+  id: string;
+  author_id: string | null;
+  body: string | null;
+  audio_path: string | null;
+  audio_duration_ms: number | null;
+  created_at: string;
+};
 
 export default async function MessagesPage() {
   const { supabase, familyId, members, userId } = await getFamilyContext();
   const tz = await getTimeZone();
   const { data } = await supabase
     .from("messages")
-    .select("id, author_id, body, created_at")
+    .select("id, author_id, body, audio_path, audio_duration_ms, created_at")
     .eq("family_id", familyId)
     .order("created_at", { ascending: false })
     .limit(100)
     .returns<Message[]>();
   const messages = (data ?? []).reverse();
   const byId = new Map(members.map((m) => [m.id, m]));
+
+  // Liens d'écoute temporaires (1 h) : les fichiers audio restent privés.
+  const audioPaths = messages.map((m) => m.audio_path).filter((p): p is string => Boolean(p));
+  const audioUrls = new Map<string, string>();
+  if (audioPaths.length) {
+    const { data: signed } = await supabase.storage.from("voice-messages").createSignedUrls(audioPaths, 3600);
+    for (const item of signed ?? []) if (item.path && item.signedUrl) audioUrls.set(item.path, item.signedUrl);
+  }
 
   return (
     <div className="space-y-6">
@@ -47,7 +64,15 @@ export default async function MessagesPage() {
                       mine ? "rounded-tr-sm bg-brand-600 text-white" : "rounded-tl-sm border border-stone-200 bg-white"
                     }`}
                   >
-                    {message.body}
+                    {message.audio_path ? (
+                      <VoicePlayer
+                        src={audioUrls.get(message.audio_path) ?? null}
+                        durationMs={message.audio_duration_ms ?? 0}
+                        mine={mine}
+                      />
+                    ) : (
+                      message.body
+                    )}
                   </div>
                   {mine && (
                     <form action={deleteMessage}>
@@ -64,8 +89,9 @@ export default async function MessagesPage() {
 
       <ActionForm
         action={postMessage}
-        className="sticky bottom-20 flex gap-2 rounded-2xl border border-stone-200 bg-white p-2 shadow-md md:bottom-4"
+        className="sticky bottom-20 flex items-end gap-2 rounded-2xl border border-stone-200 bg-white p-2 shadow-md md:bottom-4"
       >
+        <VoiceRecorder familyId={familyId} userId={userId} />
         <label htmlFor="body" className="sr-only">
           Votre message
         </label>

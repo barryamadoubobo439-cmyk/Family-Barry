@@ -14,6 +14,7 @@ export type Family = {
   id: string;
   name: string;
   invite_code: string;
+  currency: string;
 };
 
 /** Utilisateur connecté et son profil. Redirige vers /connexion sinon. */
@@ -41,7 +42,7 @@ export const getFamilyContext = cache(async () => {
   const [{ data: family }, { data: members }] = await Promise.all([
     viewer.supabase
       .from("families")
-      .select("id, name, invite_code")
+      .select("id, name, invite_code, currency")
       .eq("id", viewer.profile.family_id)
       .single<Family>(),
     viewer.supabase

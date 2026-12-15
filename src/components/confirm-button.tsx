@@ -8,10 +8,13 @@ export function ConfirmButton({
   children,
   message,
   className,
+  label,
 }: {
   children: ReactNode;
   message: string;
   className?: string;
+  /** Libellé accessible quand le bouton ne contient qu'une icône. */
+  label?: string;
 }) {
   const { pending } = useFormStatus();
   return (
@@ -19,6 +22,7 @@ export function ConfirmButton({
       type="submit"
       disabled={pending}
       className={className}
+      aria-label={label}
       onClick={(e) => {
         if (!window.confirm(message)) e.preventDefault();
       }}

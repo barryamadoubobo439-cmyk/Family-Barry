@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Avatar } from "@/components/avatar";
 import { ActionForm, SubmitButton } from "@/components/form";
+import { PushToggle } from "@/components/push-toggle";
 import { getFamilyContext } from "@/lib/data";
 import { updateDisplayName } from "@/lib/family-actions";
 import { signOut } from "@/app/connexion/actions";
@@ -38,6 +39,11 @@ export default async function ProfilePage() {
           />
           <SubmitButton pendingText="…">Enregistrer</SubmitButton>
         </ActionForm>
+      </section>
+
+      <section className="card">
+        <h2 className="mb-3 font-semibold">Notifications</h2>
+        <PushToggle />
       </section>
 
       <form action={signOut}>

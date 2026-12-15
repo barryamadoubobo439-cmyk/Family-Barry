@@ -2,16 +2,20 @@ import { Logo } from "@/components/logo";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
+import { CallProvider } from "@/components/calls/call-provider";
 import { BottomNav, SideNav } from "@/components/nav";
+import { ServiceWorkerRegister } from "@/components/push-toggle";
 import { TimezoneSync } from "@/components/timezone-sync";
 import { getFamilyContext } from "@/lib/data";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const { family, profile } = await getFamilyContext();
+  const { family, profile, members, userId } = await getFamilyContext();
 
   return (
+    <CallProvider userId={userId} members={members.map((m) => ({ id: m.id, display_name: m.display_name }))}>
     <div className="min-h-screen md:flex">
       <TimezoneSync />
+      <ServiceWorkerRegister />
 
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-stone-200 bg-white p-4 md:flex">
         <Link href="/accueil" className="mb-6 flex items-center gap-2 px-2">
@@ -42,5 +46,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
       <BottomNav />
     </div>
+    </CallProvider>
   );
 }
