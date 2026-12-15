@@ -12,6 +12,8 @@ function translateAuthError(message: string): string {
     return "Adresse email non confirmée. Cliquez sur le lien reçu par email.";
   if (m.includes("already registered")) return "Un compte existe déjà avec cet email.";
   if (m.includes("password")) return "Mot de passe trop faible (6 caractères minimum).";
+  if (m.includes("invalid api key") || m.includes("no api key"))
+    return "Configuration du serveur incorrecte : la clé Supabase de l'application est invalide. Prévenez l'administrateur.";
   if (m.includes("rate limit")) return "Trop de tentatives. Réessayez dans quelques minutes.";
   return "Une erreur est survenue. Réessayez.";
 }
@@ -53,7 +55,10 @@ export async function signUp(_: ActionState, formData: FormData): Promise<Action
       emailRedirectTo: `${origin}/auth/confirm`,
     },
   });
-  if (error) return { error: translateAuthError(error.message) };
+  if (error) {
+    console.error("Inscription Supabase refusée :", error.status, error.message);
+    return { error: translateAuthError(error.message) };
+  }
 
   // Si la confirmation par email est désactivée, la session est déjà ouverte.
   if (data.session) redirect("/bienvenue");
