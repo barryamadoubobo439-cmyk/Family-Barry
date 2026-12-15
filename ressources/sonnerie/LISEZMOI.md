@@ -22,4 +22,4 @@ Le script :
 
 Ensuite : publier le site (commit + push), et reconstruire l'APK Android pour l'application native.
 
-La sonnerie actuelle de ce dossier est **temporaire** (créée pour les tests, libre de droits).
+La sonnerie actuelle est la sonnerie officielle choisie par la famille (30 s).
