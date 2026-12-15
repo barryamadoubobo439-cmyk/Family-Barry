@@ -129,6 +129,26 @@ Les appels à deux restent en direct (gratuits). Les appels de groupe passent pa
 - Suivi : page **Administration** (menu *Plus*, administrateurs), et côté Cloudflare dans
   *Manage Account → Billing → Billable Usage*.
 
+## 11. Assistant IA Family Barry (Claude Haiku 5.5)
+
+L'assistant reste invisible tant que la clé n'est pas configurée. Pour l'activer :
+
+1. Créer un compte sur https://console.anthropic.com.
+2. *Billing* : acheter un crédit **prépayé** (5 $ suffisent pour commencer) et **désactiver la recharge
+   automatique** : la consommation ne pourra jamais dépasser le crédit acheté.
+3. *Settings → Limits* : fixer une limite de dépense mensuelle (par exemple 5 $).
+4. *API Keys* : créer une clé, puis dans Vercel ajouter la variable secrète `ANTHROPIC_API_KEY`
+   (Production), et redéployer.
+5. Facultatif : `ASSISTANT_MONTHLY_LIMIT` (500 demandes par famille et par mois par défaut).
+
+Coût indicatif : une demande coûte environ 0,0005 à 0,002 $ ; 500 demandes ≈ 0,25 à 1 $ par mois.
+Le suivi (demandes, jetons, coût estimé) est sur la page **Administration**.
+
+Sécurité : l'assistant lit les données avec les droits de la personne connectée (règles RLS de Supabase) ;
+seuls les administrateurs peuvent préparer une opération, et chaque enregistrement ou suppression exige
+un appui sur « Confirmer ». Le serveur refuse tout montant ou prénom qui n'a pas été dit par l'utilisateur,
+et toute date dans le futur. Les conversations ne sont pas conservées, seul un journal des demandes l'est.
+
 ## Domaine personnalisé (optionnel)
 
 Project → Settings → Domains → ajouter le domaine, puis créer chez le registraire l'enregistrement DNS

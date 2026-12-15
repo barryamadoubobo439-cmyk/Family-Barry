@@ -9,6 +9,8 @@ import { InstallAppButton } from "@/components/install-app";
 import { GroupCallInvites } from "@/components/group-calls/group-call-invites";
 import { TimezoneSync } from "@/components/timezone-sync";
 import { getFamilyContext } from "@/lib/data";
+import { AssistantLauncher } from "@/components/assistant/assistant";
+import { assistantEnabled } from "@/lib/assistant/engine";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const { family, profile, members, userId } = await getFamilyContext();
@@ -51,6 +53,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28 md:px-8 md:pb-10">{children}</main>
 
       <BottomNav />
+      {assistantEnabled() && (
+        <AssistantLauncher
+          isAdmin={profile.role === "admin"}
+          members={members.map((m) => ({ id: m.id, display_name: m.display_name }))}
+        />
+      )}
     </div>
     </CallProvider>
   );

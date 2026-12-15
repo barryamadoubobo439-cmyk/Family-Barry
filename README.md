@@ -14,6 +14,7 @@ L'espace privé de la famille : **appels audio et vidéo**, **messages écrits e
 | Accueil | Résumé : solde, tâches à faire, articles à acheter, prochains événements, derniers messages |
 | Appels | Appel audio ou vidéo à un membre : sonnerie, décrocher/refuser, micro, caméra, retourner la caméra, historique. **Appels de groupe** : audio jusqu'à 50 personnes, vidéo de 2 à 4 personnes, invitation qui sonne chez chacun, rejoindre un appel en cours |
 | Administration | (administrateurs) Quota mensuel Cloudflare RealtimeKit : consommé, restant, alertes, blocage avant toute facturation, relevé Cloudflare |
+| Assistant IA | Bouton 🎤 **Assistant** sur toutes les pages : on parle en français (ou on écrit). Tous les membres posent leurs questions sur les finances (qui n'a pas payé, total des dépenses du mois, solde…). Les administrateurs dictent recettes, dépenses et paiements de cotisation : l'assistant prépare un récapitulatif modifiable, **rien n'est enregistré sans « Confirmer »**. Claude Haiku 5.5, désactivé tant que `ANTHROPIC_API_KEY` est absente |
 | Messages | Fil familial : messages écrits **et vocaux** (jusqu'à 5 min), mis à jour automatiquement |
 | Finances | Solde, recettes, dépenses, historique filtrable par type et par mois ; cotisations avec suivi par membre (payé / partiel / à payer). Montants en francs guinéens (GNF). Saisie réservée aux administrateurs, consultation pour tous |
 | Tâches | Ajouter, attribuer à un membre, échéance (retards signalés en rouge), cocher, filtrer, supprimer |
