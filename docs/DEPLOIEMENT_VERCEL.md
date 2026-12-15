@@ -1,33 +1,57 @@
 # Déploiement de Family Barry sur Vercel
 
-Ce dépôt contient la configuration de déploiement uniquement. Le code de l'application viendra plus tard.
+## 1. Autoriser Vercel à lire le dépôt
 
-## Fichiers en place
+GitHub → Settings → Applications → Installed GitHub Apps → **Vercel** → Configure →
+*Repository access* : ajouter **Family-Barry**.
 
-| Fichier | Rôle |
+## 2. Importer le projet
+
+vercel.com → **Add New… → Project** → choisir **Family-Barry** → *Import*.
+Le framework (Next.js) est détecté automatiquement ; ne changez pas les commandes de build.
+
+## 3. Variables d'environnement (avant le premier déploiement)
+
+Dans l'écran d'import (*Environment Variables*), ou ensuite dans Project → Settings → Environment Variables,
+pour Production, Preview et Development :
+
+| Nom | Valeur |
 |---|---|
-| `vercel.json` | Région `cdg1` (Paris), URL propres, en-têtes de sécurité, déploiement auto de `main`. Le framework sera détecté automatiquement par Vercel. |
-| `.gitignore` | Exclut `node_modules`, les builds, le dossier `.vercel` et les fichiers `.env`. |
-| `.env.example` | Modèle des variables d'environnement (aucun secret). |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://aarydttyaqyctwxrrsoj.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_e_-GiZ9mYLZ8ls8PwydqOQ_cTUndN4r` |
 
-## Étapes côté Vercel (à faire une seule fois)
+Ces deux valeurs sont publiques par conception. N'ajoutez **jamais** la clé *secret* / *service_role*.
 
-1. **Autoriser l'application GitHub de Vercel sur le dépôt**
-   GitHub > Settings > Applications > Installed GitHub Apps > **Vercel** > Configure >
-   *Repository access* : ajouter `Family-Barry` (ou « All repositories »).
-2. **Importer le projet**
-   vercel.com > Add New… > Project > choisir `Family-Barry` > Import.
-   Laisser « Framework Preset » sur la détection automatique.
-3. **Variables d'environnement**
-   Project > Settings > Environment Variables : y reporter les clés listées dans `.env.example`
-   (Production / Preview / Development).
-4. **Branche de production** : `main` (Project > Settings > Git).
-   Chaque autre branche ou pull request obtient une URL de prévisualisation.
+Cliquez sur **Deploy**. Notez l'adresse obtenue, par exemple `https://family-barry.vercel.app`.
 
-> Tant que le dépôt ne contient pas d'application, ne lancez pas de déploiement :
-> il échouerait ou publierait une page vide.
+## 4. Indiquer cette adresse à Supabase
+
+Supabase → projet → **Authentication → URL Configuration** :
+
+- **Site URL** : l'adresse Vercel (ex. `https://family-barry.vercel.app`)
+- **Redirect URLs** : ajouter `https://family-barry.vercel.app/**` et, pour les aperçus,
+  `https://*-<votre-compte-vercel>.vercel.app/**`
+
+Sans cela, le lien de l'email de confirmation renvoie vers `localhost`.
+
+## 5. Emails de confirmation : à régler avant d'inviter la famille
+
+Supabase exige qu'un nouvel inscrit confirme son email. Or le service d'email intégré de Supabase
+**n'envoie qu'aux membres de votre équipe Supabase** et seulement quelques emails par heure :
+vos proches ne recevraient pas le lien. Deux solutions :
+
+- **Recommandé** : brancher un service d'email (Resend, Brevo, etc.) dans
+  Supabase → Authentication → Emails → **SMTP Settings**.
+- **Plus simple** : désactiver la confirmation dans Supabase → Authentication → Sign In / Providers →
+  Email → **Confirm email** (désactivé). L'inscription ouvre alors directement la session ;
+  l'application gère déjà ce cas.
+
+## 6. Mises à jour
+
+Chaque `git push` déclenche un déploiement : la branche de production (Project → Settings → Git)
+est mise en ligne, les autres branches obtiennent une adresse d'aperçu.
 
 ## Domaine personnalisé (optionnel)
 
-Project > Settings > Domains > ajouter le domaine, puis créer chez le registraire
-l'enregistrement DNS indiqué par Vercel (`A 76.76.21.21` ou `CNAME cname.vercel-dns.com`).
+Project → Settings → Domains → ajouter le domaine, puis créer chez le registraire l'enregistrement DNS
+indiqué par Vercel. Pensez à mettre à jour la *Site URL* dans Supabase (étape 4).

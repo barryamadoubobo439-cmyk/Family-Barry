@@ -1,0 +1,46 @@
+import { Logo } from "@/components/logo";
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { Avatar } from "@/components/avatar";
+import { BottomNav, SideNav } from "@/components/nav";
+import { TimezoneSync } from "@/components/timezone-sync";
+import { getFamilyContext } from "@/lib/data";
+
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  const { family, profile } = await getFamilyContext();
+
+  return (
+    <div className="min-h-screen md:flex">
+      <TimezoneSync />
+
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-stone-200 bg-white p-4 md:flex">
+        <Link href="/accueil" className="mb-6 flex items-center gap-2 px-2">
+          <Logo className="h-8 w-8" />
+          <span className="truncate font-bold">{family.name}</span>
+        </Link>
+        <SideNav />
+        <Link
+          href="/profil"
+          className="mt-auto flex items-center gap-3 rounded-xl px-2 py-2 text-sm hover:bg-stone-100"
+        >
+          <Avatar id={profile.id} name={profile.display_name} size="sm" />
+          <span className="truncate font-medium">{profile.display_name}</span>
+        </Link>
+      </aside>
+
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
+        <Link href="/accueil" className="flex min-w-0 items-center gap-2">
+          <Logo className="h-7 w-7" />
+          <span className="truncate font-bold">{family.name}</span>
+        </Link>
+        <Link href="/profil" aria-label="Mon profil">
+          <Avatar id={profile.id} name={profile.display_name} size="sm" />
+        </Link>
+      </header>
+
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28 md:px-8 md:pb-10">{children}</main>
+
+      <BottomNav />
+    </div>
+  );
+}
