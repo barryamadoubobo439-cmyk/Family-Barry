@@ -1,7 +1,7 @@
 // Service worker de Family Barry : notifications push (appels, messages) et mises à jour.
 // Aucune page n'est mise en cache : l'application est toujours chargée depuis le serveur,
 // ce qui évite de rester bloqué sur une ancienne version.
-const SW_VERSION = "2026-12-17.1";
+const SW_VERSION = "2026-12-18.1";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -14,6 +14,8 @@ self.addEventListener("message", (event) => {
 const ICON = "/icons/icon-192.png";
 const RING_VIBRATION = [800, 400, 800, 400, 800, 400, 800, 400, 800, 400, 800];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// iPhone / iPad (Safari) : le service worker ne doit pas rester actif longtemps après une notification.
+const IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(self.navigator.userAgent) && !/Chrome|Android/.test(self.navigator.userAgent);
 
 async function focusedClient() {
   const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
@@ -44,7 +46,8 @@ async function showPush(data) {
   await self.registration.showNotification(data.title || "Family Barry", options);
 
   // Sans nouvelle de l'appel à la fin de la sonnerie, la notification devient « Appel manqué ».
-  if (data.callId && data.ringMs) {
+  // (Sur iPhone, c'est le serveur qui envoie « Appel manqué ».)
+  if (data.callId && data.ringMs && !IS_APPLE) {
     await sleep(Math.min(Number(data.ringMs) || 40000, 45000) + 2000);
     const still = await self.registration.getNotifications({ tag: data.tag });
     if (still.some((n) => n.data?.call && n.data?.callId === data.callId)) {

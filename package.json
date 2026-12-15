@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "sonnerie": "node scripts/sonnerie.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",

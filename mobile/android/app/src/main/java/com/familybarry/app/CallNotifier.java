@@ -8,7 +8,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioAttributes;
-import android.media.RingtoneManager;
 import android.net.Uri;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -19,7 +18,8 @@ import java.util.Map;
 public final class CallNotifier {
 
     static final String BASE_URL = "https://family-barry-kohl.vercel.app";
-    static final String CHANNEL_CALLS = "fb_calls_v1";
+    /** Préfixe du canal des appels : suivi de la version de la sonnerie (res/values/ringtone.xml). */
+    private static final String CHANNEL_CALLS_PREFIX = "fb_calls_";
     static final String CHANNEL_MESSAGES = "fb_messages_v1";
     static final String CHANNEL_MISSED = "fb_missed_v1";
     static final String ACTION_CALL_ENDED = "com.familybarry.app.CALL_ENDED";
@@ -38,13 +38,30 @@ public final class CallNotifier {
         return ("call-" + callId).hashCode();
     }
 
+    /** Canal des appels de la sonnerie actuelle (un nouveau canal à chaque nouvelle sonnerie). */
+    static String callsChannel(Context ctx) {
+        return CHANNEL_CALLS_PREFIX + ctx.getString(R.string.ringtone_version);
+    }
+
+    /** Sonnerie officielle de Family Barry (res/raw/fb_ringtone.ogg). */
+    static Uri ringtoneUri(Context ctx) {
+        return Uri.parse("android.resource://" + ctx.getPackageName() + "/" + R.raw.fb_ringtone);
+    }
+
     static void ensureChannels(Context ctx) {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null) return;
 
-        NotificationChannel calls = new NotificationChannel(CHANNEL_CALLS, "Appels entrants", NotificationManager.IMPORTANCE_HIGH);
-        calls.setDescription("Sonnerie et écran d'appel quand un membre de la famille vous appelle");
-        Uri ring = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+        String channelId = callsChannel(ctx);
+        // Android ne permet pas de changer le son d'un canal existant : les anciens canaux sont retirés.
+        for (NotificationChannel old : nm.getNotificationChannels()) {
+            if (old.getId().startsWith(CHANNEL_CALLS_PREFIX) && !old.getId().equals(channelId)) {
+                nm.deleteNotificationChannel(old.getId());
+            }
+        }
+        NotificationChannel calls = new NotificationChannel(channelId, "Appels entrants", NotificationManager.IMPORTANCE_HIGH);
+        calls.setDescription("Sonnerie Family Barry et écran d'appel quand un membre de la famille vous appelle");
+        Uri ring = ringtoneUri(ctx);
         AudioAttributes attrs = new AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -131,7 +148,7 @@ public final class CallNotifier {
 
         Person person = new Person.Builder().setName(caller).setImportant(true).build();
         String title = "video".equals(kind) ? "Appel vidéo Family Barry" : "Appel Family Barry";
-        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_CALLS)
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, callsChannel(ctx))
             .setSmallIcon(android.R.drawable.sym_call_incoming)
             .setContentTitle(caller)
             .setContentText(title)
