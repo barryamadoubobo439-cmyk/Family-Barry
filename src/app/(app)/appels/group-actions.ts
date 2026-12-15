@@ -58,7 +58,7 @@ export async function startGroupCall(kind: Pool, inviteeIds: string[]): Promise<
       url: `/appels/groupe/${callId}`,
       tag: `group-${callId}`,
       call: true,
-    }),
+    }, supabase),
   );
   return { callId: callId as string };
 }

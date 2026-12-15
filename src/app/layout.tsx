@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { UpdateWatcher } from "@/components/app-update";
 
 export const metadata: Metadata = {
   title: { default: "Family Barry", template: "%s · Family Barry" },
@@ -27,7 +28,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {children}
+        <UpdateWatcher />
+      </body>
     </html>
   );
 }

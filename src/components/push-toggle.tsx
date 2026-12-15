@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { deletePushSubscription, savePushSubscription } from "@/lib/push-actions";
+import { deletePushSubscription, savePushSubscription, sendTestPush } from "@/lib/push-actions";
 
 type State = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on";
 
@@ -13,11 +13,42 @@ function urlBase64ToUint8Array(base64: string) {
 
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
+function registerWorker() {
+  // updateViaCache « none » : le navigateur vérifie toujours la dernière version du service worker.
+  return navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+}
+
+function sameKey(sub: PushSubscription, key: string) {
+  const current = sub.options?.applicationServerKey;
+  if (!current) return true;
+  const a = new Uint8Array(current);
+  const b = urlBase64ToUint8Array(key);
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+/** Abonne cet appareil (ou renouvelle l'abonnement si la clé du serveur a changé) et l'enregistre. */
+async function subscribeDevice(reg: ServiceWorkerRegistration) {
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !sameKey(sub, PUBLIC_KEY!)) {
+    await sub.unsubscribe().catch(() => {});
+    sub = null;
+  }
+  sub ??= await reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(PUBLIC_KEY!),
+  });
+  const result = await savePushSubscription(sub.toJSON() as Parameters<typeof savePushSubscription>[0]);
+  if (result.error) throw new Error(result.error);
+  return sub;
+}
+
 /** Bouton « Activer les notifications » (appels et messages) pour cet appareil. */
 export function PushToggle({ compact = false }: { compact?: boolean }) {
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState("");
 
   useEffect(() => {
     void (async () => {
@@ -46,16 +77,9 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
         setState(permission === "denied" ? "denied" : "off");
         return;
       }
-      const reg = await navigator.serviceWorker.register("/sw.js");
-      await navigator.serviceWorker.ready;
-      const sub =
-        (await reg.pushManager.getSubscription()) ??
-        (await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(PUBLIC_KEY!),
-        }));
-      const result = await savePushSubscription(sub.toJSON() as Parameters<typeof savePushSubscription>[0]);
-      if (result.error) throw new Error(result.error);
+      await registerWorker();
+      const reg = await navigator.serviceWorker.ready;
+      await subscribeDevice(reg);
       setState("on");
     } catch {
       setError("Activation impossible sur cet appareil.");
@@ -79,6 +103,23 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
     }
   }
 
+  async function test() {
+    setTesting(true);
+    setTestResult("");
+    try {
+      const n = await sendTestPush();
+      setTestResult(
+        n > 0
+          ? "Notification envoyée. Verrouillez votre téléphone ou quittez l’application : elle doit arriver dans quelques secondes."
+          : "Aucun appareil n’a pu être joint. Désactivez puis réactivez les notifications.",
+      );
+    } catch {
+      setTestResult("Échec de l’envoi. Réessayez.");
+    } finally {
+      setTesting(false);
+    }
+  }
+
   if (state === "loading") return null;
   if (compact && state === "on") return null;
 
@@ -88,9 +129,15 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
       {state === "on" && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-emerald-700">🔔 Notifications activées sur cet appareil.</p>
-          <button onClick={disable} disabled={busy} className="btn-secondary py-1 text-xs">
-            Désactiver
-          </button>
+          <div className="flex gap-2">
+            <button onClick={test} disabled={testing} className="btn-secondary py-1 text-xs">
+              {testing ? "Envoi…" : "Tester la sonnerie"}
+            </button>
+            <button onClick={disable} disabled={busy} className="btn-secondary py-1 text-xs">
+              Désactiver
+            </button>
+          </div>
+          {testResult && <p className="w-full text-sm text-stone-600">{testResult}</p>}
         </div>
       )}
       {state === "off" && (
@@ -122,10 +169,22 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** Enregistre le service worker dès l'ouverture (nécessaire pour l'installation sur l'écran d'accueil). */
+/**
+ * Enregistre le service worker dès l'ouverture (installation sur l'écran d'accueil, notifications)
+ * et resynchronise l'abonnement push de l'appareil s'il est autorisé (clé changée, abonnement perdu).
+ */
 export function ServiceWorkerRegister() {
   useEffect(() => {
-    if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if (!("serviceWorker" in navigator)) return;
+    void (async () => {
+      try {
+        await registerWorker();
+        if (!PUBLIC_KEY || !("PushManager" in window) || !("Notification" in window)) return;
+        if (Notification.permission !== "granted") return;
+        const reg = await navigator.serviceWorker.ready;
+        await subscribeDevice(reg);
+      } catch {}
+    })();
   }, []);
   return null;
 }

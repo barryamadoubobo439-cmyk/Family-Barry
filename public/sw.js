@@ -1,6 +1,64 @@
-// Service worker de Family Barry : notifications push (appels, messages).
+// Service worker de Family Barry : notifications push (appels, messages) et mises à jour.
+// Aucune page n'est mise en cache : l'application est toujours chargée depuis le serveur,
+// ce qui évite de rester bloqué sur une ancienne version.
+const SW_VERSION = "2026-12-17.1";
+
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
+  if (event.data?.type === "GET_VERSION") event.ports?.[0]?.postMessage({ version: SW_VERSION });
+});
+
+const ICON = "/icons/icon-192.png";
+const RING_VIBRATION = [800, 400, 800, 400, 800, 400, 800, 400, 800, 400, 800];
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function focusedClient() {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  return windows.find((c) => c.visibilityState === "visible" && c.focused) ?? null;
+}
+
+async function showPush(data) {
+  const isCall = Boolean(data.call);
+  const options = {
+    body: data.body || "",
+    icon: ICON,
+    badge: ICON,
+    tag: data.tag,
+    renotify: Boolean(data.tag),
+    requireInteraction: isCall,
+    silent: false,
+    vibrate: isCall ? RING_VIBRATION : [200],
+    timestamp: Date.now(),
+    data: { url: data.url || "/accueil", callId: data.callId || null, call: isCall },
+  };
+  // Boutons « Décrocher » / « Refuser » (Android, ordinateur ; ignorés sur iPhone).
+  if (data.callId) {
+    options.actions = [
+      { action: "answer", title: "📞 Décrocher" },
+      { action: "decline", title: "✖ Refuser" },
+    ];
+  }
+  await self.registration.showNotification(data.title || "Family Barry", options);
+
+  // Sans nouvelle de l'appel à la fin de la sonnerie, la notification devient « Appel manqué ».
+  if (data.callId && data.ringMs) {
+    await sleep(Math.min(Number(data.ringMs) || 40000, 45000) + 2000);
+    const still = await self.registration.getNotifications({ tag: data.tag });
+    if (still.some((n) => n.data?.call && n.data?.callId === data.callId)) {
+      still.forEach((n) => n.close());
+      await self.registration.showNotification("Appel manqué", {
+        body: (data.body || "").replace("vous appelle", "a essayé de vous appeler"),
+        icon: ICON,
+        badge: ICON,
+        tag: data.tag,
+        data: { url: "/appels", callId: null, call: false },
+      });
+    }
+  }
+}
 
 self.addEventListener("push", (event) => {
   let data = {};
@@ -9,33 +67,88 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { title: "Family Barry", body: event.data ? event.data.text() : "" };
   }
-  const options = {
-    body: data.body || "",
-    icon: "/icon.svg",
-    badge: "/icon.svg",
-    tag: data.tag,
-    renotify: Boolean(data.tag),
-    requireInteraction: Boolean(data.call),
-    vibrate: data.call ? [500, 250, 500, 250, 500, 250, 500] : [200],
-    data: { url: data.url || "/accueil" },
-  };
-  event.waitUntil(self.registration.showNotification(data.title || "Family Barry", options));
+  event.waitUntil(
+    (async () => {
+      // Application ouverte et au premier plan : elle sonne déjà elle-même, sauf pour les messages.
+      if (data.callId && (await focusedClient())) {
+        const windows = await self.clients.matchAll({ type: "window" });
+        windows.forEach((c) => c.postMessage({ type: "fb-call-push", callId: data.callId }));
+      }
+      await showPush(data);
+    })(),
+  );
 });
 
+/** Envoie un message à une fenêtre et attend son accusé de réception (false si elle ne répond pas). */
+function askClient(client, message, timeout = 1500) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => resolve(false), timeout);
+    channel.port1.onmessage = (e) => {
+      clearTimeout(timer);
+      resolve(Boolean(e.data?.ok));
+    };
+    try {
+      client.postMessage(message, [channel.port2]);
+    } catch {
+      clearTimeout(timer);
+      resolve(false);
+    }
+  });
+}
+
 self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  const url = new URL(event.notification.data?.url || "/accueil", self.location.origin).href;
+  const notification = event.notification;
+  const data = notification.data || {};
+  notification.close();
+
+  if (event.action === "decline" && data.callId) {
+    event.waitUntil(
+      fetch(`/api/calls/${data.callId}/decline`, { method: "POST", credentials: "same-origin" }).catch(() => {}),
+    );
+    return;
+  }
+
+  const answer = event.action === "answer" && data.callId;
+  let url = data.url || "/accueil";
+  if (answer) url += (url.includes("?") ? "&" : "?") + "repondre=1";
+  const target = new URL(url, self.location.origin).href;
+
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      for (const client of windows) {
-        if (new URL(client.url).origin === self.location.origin && "focus" in client) {
-          await client.focus();
-          if ("navigate" in client) await client.navigate(url).catch(() => {});
+      const client = windows.find((c) => new URL(c.url).origin === self.location.origin);
+      if (client) {
+        await client.focus().catch(() => {});
+        if (data.callId && (await askClient(client, { type: "fb-call-action", callId: data.callId, answer: Boolean(answer) }))) {
+          // L'application tourne déjà : elle affiche l'appel (et décroche si demandé) sans recharger.
+          return;
+        }
+        if ("navigate" in client) {
+          await client.navigate(target).catch(() => {});
           return;
         }
       }
-      await self.clients.openWindow(url);
+      await self.clients.openWindow(target);
+    })(),
+  );
+});
+
+// Le navigateur a renouvelé l'abonnement push : on enregistre le nouveau.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    (async () => {
+      const options = event.oldSubscription?.options;
+      const sub =
+        event.newSubscription ??
+        (options ? await self.registration.pushManager.subscribe(options).catch(() => null) : null);
+      if (!sub) return;
+      await fetch("/api/push/subscription", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sub.toJSON()),
+      }).catch(() => {});
     })(),
   );
 });

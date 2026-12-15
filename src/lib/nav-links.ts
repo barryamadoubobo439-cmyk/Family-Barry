@@ -11,7 +11,7 @@ export const MORE_LINKS = [
   { href: "/courses", label: "Courses", icon: "🛒" },
   { href: "/agenda", label: "Agenda", icon: "📅" },
   { href: "/famille", label: "Famille", icon: "👨‍👩‍👧‍👦" },
-  { href: "/profil", label: "Mon profil", icon: "👤" },
+  { href: "/profil", label: "Profil et paramètres", icon: "👤" },
 ] as const;
 
 /** Visible uniquement par les administrateurs de la famille. */

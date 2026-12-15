@@ -71,6 +71,8 @@ export function CallScreen(props: {
   startedAt: number | null;
   reconnecting: boolean;
   endMessage: string;
+  /** Information affichée pendant la sonnerie (destinataire sans notifications…). */
+  notice?: string;
   micOn: boolean;
   camOn: boolean;
   onAccept: () => void;
@@ -149,6 +151,11 @@ export function CallScreen(props: {
             status
           )}
         </p>
+        {props.notice && phase === "outgoing" && (
+          <p role="status" className="mt-4 max-w-sm rounded-xl bg-amber-500/20 px-4 py-2 text-sm text-amber-100">
+            {props.notice}
+          </p>
+        )}
       </div>
 
       <div className="relative z-10 bg-gradient-to-t from-black/70 to-transparent px-6 pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))]">

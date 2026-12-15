@@ -88,6 +88,7 @@ export function CallProvider({
   const [call, setCallState] = useState<CallInfo | null>(null);
   const [endMessage, setEndMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [notice, setNotice] = useState("");
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -109,6 +110,11 @@ export function CallProvider({
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null);
   const offerSent = useRef(false);
   const startedAtRef = useRef<number | null>(null);
+  const acceptRef = useRef<(() => Promise<void>) | null>(null);
+  /** Ouverture par le bouton « Décrocher » de la notification. */
+  const answerRequested = useRef(
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("repondre") === "1",
+  );
 
   const setPhase = useCallback((value: Phase) => {
     phaseRef.current = value;
@@ -322,6 +328,14 @@ export function CallProvider({
         return;
       }
 
+      const peerName = names.get(peerId) ?? "Ce membre";
+      setNotice(
+        !result.pushConfigured
+          ? `Notifications d’appel indisponibles : ${peerName} ne sera prévenu que si Family Barry est ouvert.`
+          : result.calleeDevices === 0
+            ? `${peerName} n’a pas activé les notifications : son téléphone ne sonnera que si Family Barry est ouvert.`
+            : "",
+      );
       const info: CallInfo = { id: result.callId, peerId, kind, role: "caller" };
       setCall(info);
       setPhase("outgoing");
@@ -342,7 +356,7 @@ export function CallProvider({
         }, RING_TIMEOUT_MS),
       );
     },
-    [cleanup, connect, endLocally, keepAwake, setCall, setPhase],
+    [cleanup, connect, endLocally, keepAwake, names, setCall, setPhase],
   );
 
   /** Décrocher. */
@@ -374,7 +388,7 @@ export function CallProvider({
       await connect(info, stream);
       const { error } = await supabase
         .from("calls")
-        .update({ status: "active", answered_at: new Date().toISOString() })
+        .update({ status: "active" })
         .eq("id", info.id)
         .eq("status", "ringing");
       if (error) throw error;
@@ -404,6 +418,10 @@ export function CallProvider({
     );
   }, [connect, endLocally, keepAwake, send, setPhase, supabase]);
 
+  useEffect(() => {
+    acceptRef.current = accept;
+  }, [accept]);
+
   /** Refuser. */
   const decline = useCallback(() => {
     const info = callRef.current;
@@ -412,11 +430,13 @@ export function CallProvider({
     endLocally("Appel refusé");
   }, [endLocally]);
 
+  /** `ageMs` : âge de l'appel calculé par le serveur (les horloges des téléphones peuvent être décalées). */
   const showIncoming = useCallback(
-    (row: CallRow) => {
+    (row: CallRow, ageMs = 0) => {
       if (!row.caller_id) return;
-      const age = Date.now() - new Date(row.created_at).getTime();
+      const age = Math.max(0, ageMs);
       if (row.status !== "ringing" || age > RING_TIMEOUT_MS) return;
+      if (callRef.current?.id === row.id && phaseRef.current !== "ended" && phaseRef.current !== "idle") return;
       if (phaseRef.current !== "idle" && phaseRef.current !== "ended") {
         // Déjà en ligne : l'appelant est informé que la ligne est occupée.
         if (callRef.current?.id !== row.id) void finishCall(row.id, "declined");
@@ -435,6 +455,15 @@ export function CallProvider({
     },
     [cleanup, endLocally, setCall, setPhase],
   );
+
+  /** Cherche un appel entrant qui sonne (âge calculé par le serveur) et l'affiche. */
+  const checkRinging = useCallback(async (): Promise<CallRow | null> => {
+    const { data } = await supabase.rpc("my_ringing_call");
+    const row = (data as (CallRow & { age_ms: number })[] | null)?.[0];
+    if (!row) return null;
+    showIncoming(row, row.age_ms);
+    return row;
+  }, [showIncoming, supabase]);
 
   // Écoute des appels entrants et des réponses à nos appels (filtrés par la sécurité RLS).
   useEffect(() => {
@@ -479,23 +508,67 @@ export function CallProvider({
       if (cancelled) return;
       channel.subscribe();
       // Ouverture depuis une notification : un appel sonne peut-être déjà.
-      const since = new Date(Date.now() - RING_TIMEOUT_MS).toISOString();
-      const { data } = await supabase
-        .from("calls")
-        .select("id, caller_id, callee_id, kind, status, created_at")
-        .eq("callee_id", userId)
-        .eq("status", "ringing")
-        .gte("created_at", since)
-        .order("created_at", { ascending: false })
-        .limit(1);
-      if (!cancelled && data?.[0]) showIncoming(data[0] as CallRow);
+      const params = new URLSearchParams(window.location.search);
+      const fromNotification = params.get("appel");
+      const ringing = await checkRinging();
+      if (cancelled || !fromNotification) return;
+      // Nettoie l'adresse (un rechargement ne doit pas redécrocher).
+      params.delete("appel");
+      params.delete("repondre");
+      const rest = params.toString();
+      window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : ""));
+      if (ringing?.id === fromNotification) {
+        if (answerRequested.current) void acceptRef.current?.();
+        answerRequested.current = false;
+      } else if (!ringing) {
+        setErrorMessage("Cet appel est terminé : l’appelant a raccroché ou personne n’a répondu à temps.");
+      }
     })();
 
     return () => {
       cancelled = true;
       void supabase.removeChannel(channel);
     };
-  }, [endLocally, setPhase, showIncoming, supabase, userId]);
+  }, [checkRinging, endLocally, setPhase, showIncoming, supabase, userId]);
+
+  // Retour au premier plan : un appel a pu arriver pendant que l'application était en veille.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && (phaseRef.current === "idle" || phaseRef.current === "ended")) {
+        void checkRinging();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [checkRinging]);
+
+  // Actions depuis la notification (Décrocher / clic) quand l'application est déjà ouverte.
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const msg = event.data as { type?: string; callId?: string; answer?: boolean } | null;
+      if (msg?.type === "fb-call-push") {
+        if (phaseRef.current === "idle" || phaseRef.current === "ended") void checkRinging();
+        return;
+      }
+      if (msg?.type !== "fb-call-action" || !msg.callId) return;
+      event.ports?.[0]?.postMessage({ ok: true });
+      void (async () => {
+        if (callRef.current?.id !== msg.callId || phaseRef.current !== "incoming") {
+          const ringing = await checkRinging();
+          if (ringing?.id !== msg.callId) {
+            if (callRef.current?.id !== msg.callId) {
+              setErrorMessage("Cet appel est terminé : l’appelant a raccroché ou personne n’a répondu à temps.");
+            }
+            return;
+          }
+        }
+        if (msg.answer) void acceptRef.current?.();
+      })();
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [checkRinging]);
 
   // Fermeture de l'onglet : on prévient l'autre personne.
   useEffect(() => {
@@ -576,6 +649,7 @@ export function CallProvider({
           startedAt={startedAt}
           reconnecting={reconnecting}
           endMessage={endMessage}
+          notice={notice}
           micOn={micOn}
           camOn={camOn}
           onAccept={accept}

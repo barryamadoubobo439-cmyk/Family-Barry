@@ -9,7 +9,7 @@ import type { ActionState } from "@/lib/action-state";
 const AUDIO_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(m4a|webm|ogg)$/;
 
 async function notifyFamily(preview: string) {
-  const { members, userId, profile } = await getFamilyContext();
+  const { members, userId, profile, supabase } = await getFamilyContext();
   const others = members.filter((m) => m.id !== userId).map((m) => m.id);
   after(() =>
     sendPush(others, {
@@ -17,7 +17,7 @@ async function notifyFamily(preview: string) {
       body: preview,
       url: "/messages",
       tag: "messages",
-    }),
+    }, supabase),
   );
 }
 

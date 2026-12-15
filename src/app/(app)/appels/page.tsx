@@ -54,6 +54,10 @@ export default async function CallsPage() {
   const { supabase, members, userId } = await getFamilyContext();
   const tz = await getTimeZone();
   const others = members.filter((m) => m.id !== userId);
+  // Appels restés « sonne » (appelant parti sans raccrocher) : passés en manqués avant l'affichage.
+  await supabase.rpc("expire_stale_calls");
+  const { data: pushRows } = await supabase.rpc("push_targets", { p_user_ids: others.map((m) => m.id) });
+  const reachable = new Set(((pushRows ?? []) as { user_id: string }[]).map((r) => r.user_id));
   const { data } = await supabase
     .from("calls")
     .select("id, caller_id, callee_id, kind, status, created_at, answered_at, ended_at")
@@ -99,7 +103,14 @@ export default async function CallsPage() {
             {others.map((m) => (
               <li key={m.id} className="flex items-center gap-3 px-4 py-3">
                 <Avatar id={m.id} name={m.display_name} />
-                <span className="min-w-0 flex-1 truncate font-medium">{m.display_name}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{m.display_name}</p>
+                  {!reachable.has(m.id) && (
+                    <p className="text-xs text-amber-700">
+                      Notifications non activées : ne sonnera que si l’application est ouverte
+                    </p>
+                  )}
+                </div>
                 <CallButtons peerId={m.id} peerName={m.display_name} />
               </li>
             ))}

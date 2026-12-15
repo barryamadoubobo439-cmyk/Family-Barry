@@ -80,7 +80,7 @@ export async function enforceQuota(
               : `${Math.round(usage.percentOfIncluded)} % du quota gratuit utilisé (${Math.round(usage.used).toLocaleString("fr-FR")} / ${usage.included.toLocaleString("fr-FR")} minutes-participants).`,
           url: "/administration",
           tag: `rtk-${pool}-${level}`,
-        });
+        }, supabase);
       }
     }
   }

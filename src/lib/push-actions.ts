@@ -1,29 +1,55 @@
 "use server";
 
 import { getViewer } from "@/lib/data";
-import { getAdminClient } from "@/lib/supabase/admin";
+import { sendPush } from "@/lib/push";
 
 type Subscription = { endpoint: string; keys: { p256dh: string; auth: string } };
 
-/** Enregistre l'abonnement aux notifications de cet appareil. */
+/** Enregistre l'abonnement aux notifications de cet appareil (le reprend s'il servait à un autre compte). */
 export async function savePushSubscription(sub: Subscription): Promise<{ error?: string }> {
-  const { supabase, userId } = await getViewer();
+  const { supabase } = await getViewer();
   const endpoint = String(sub?.endpoint ?? "");
   if (!/^https:\/\//.test(endpoint) || endpoint.length > 1000) return { error: "Abonnement invalide." };
   const p256dh = String(sub.keys?.p256dh ?? "").slice(0, 200);
   const auth = String(sub.keys?.auth ?? "").slice(0, 100);
   if (!p256dh || !auth) return { error: "Abonnement invalide." };
 
-  // Si cet appareil était abonné pour un autre compte (téléphone partagé), on reprend l'abonnement.
-  await getAdminClient()?.from("push_subscriptions").delete().eq("endpoint", endpoint).neq("user_id", userId);
-
-  const { error } = await supabase
-    .from("push_subscriptions")
-    .upsert({ user_id: userId, endpoint, p256dh, auth }, { onConflict: "endpoint" });
+  const { error } = await supabase.rpc("save_push_subscription", {
+    p_endpoint: endpoint,
+    p_p256dh: p256dh,
+    p_auth: auth,
+  });
+  if (error) console.error("push: enregistrement de l'abonnement impossible", error.message);
   return error ? { error: "Impossible d'activer les notifications." } : {};
 }
 
 export async function deletePushSubscription(endpoint: string) {
   const { supabase } = await getViewer();
   await supabase.from("push_subscriptions").delete().eq("endpoint", String(endpoint));
+}
+
+/** Nombre d'appareils de l'utilisateur connecté abonnés aux notifications. */
+export async function countMyPushDevices(): Promise<number> {
+  const { supabase, userId } = await getViewer();
+  const { count } = await supabase
+    .from("push_subscriptions")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId);
+  return count ?? 0;
+}
+
+/** Envoie une notification d'appel de test aux appareils de l'utilisateur connecté. */
+export async function sendTestPush(): Promise<number> {
+  const { supabase, userId } = await getViewer();
+  return sendPush(
+    [userId],
+    {
+      title: "📞 Test de sonnerie Family Barry",
+      body: "Si vous voyez ceci, les appels vous parviendront même application fermée.",
+      url: "/profil",
+      tag: "test-push",
+      call: true,
+    },
+    supabase,
+  );
 }

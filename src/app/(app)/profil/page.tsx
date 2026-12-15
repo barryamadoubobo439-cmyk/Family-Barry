@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Avatar } from "@/components/avatar";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { PushToggle } from "@/components/push-toggle";
+import { UpdateSettings } from "@/components/app-update";
 import { getFamilyContext } from "@/lib/data";
 import { updateDisplayName } from "@/lib/family-actions";
 import { signOut } from "@/app/connexion/actions";
@@ -13,7 +14,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="page-title">Mon profil</h1>
+      <h1 className="page-title">Profil et paramètres</h1>
 
       <section className="card flex items-center gap-4">
         <Avatar id={profile.id} name={profile.display_name} />
@@ -44,6 +45,13 @@ export default async function ProfilePage() {
       <section className="card">
         <h2 className="mb-3 font-semibold">Notifications</h2>
         <PushToggle />
+      </section>
+
+      <section className="card" aria-labelledby="maj-titre">
+        <h2 id="maj-titre" className="mb-3 font-semibold">
+          Mises à jour de l’application
+        </h2>
+        <UpdateSettings />
       </section>
 
       <form action={signOut}>
