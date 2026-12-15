@@ -53,17 +53,42 @@ export function pushEnabled() {
  * Ne lève jamais d'erreur. Renvoie le nombre d'appareils joints.
  */
 export async function sendPush(userIds: string[], payload: PushPayload, client?: SupabaseClient): Promise<number> {
-  if (!configure() || userIds.length === 0) return 0;
+  return (await sendPushReport(userIds, payload, client)).sent;
+}
+
+export type PushFailure = { service: string; status: number | null; reason: string };
+export type PushReport = { sent: number; failures: PushFailure[] };
+
+/** Service de notification d'un abonnement, en clair (pour les messages et le journal). */
+function serviceOf(endpoint: string) {
+  const host = (() => {
+    try {
+      return new URL(endpoint).host;
+    } catch {
+      return "";
+    }
+  })();
+  if (host.endsWith("push.apple.com")) return "iPhone / Apple";
+  if (host.endsWith("googleapis.com")) return "Android / Chrome";
+  if (host.includes("mozilla")) return "Firefox";
+  if (host.includes("windows") || host.includes("microsoft")) return "Edge / Windows";
+  return host || "inconnu";
+}
+
+/** Comme sendPush, avec le détail des échecs par appareil. */
+export async function sendPushReport(userIds: string[], payload: PushPayload, client?: SupabaseClient): Promise<PushReport> {
+  const report: PushReport = { sent: 0, failures: [] };
+  if (!configure() || userIds.length === 0) return report;
   const admin = getAdminClient();
   const db = admin ?? client;
-  if (!db) return 0;
+  if (!db) return report;
   try {
     const { data, error } = admin
       ? await admin.from("push_subscriptions").select("id, endpoint, p256dh, auth").in("user_id", userIds)
       : await db.rpc("push_targets", { p_user_ids: userIds });
     if (error) {
       console.error("push: lecture des abonnements impossible", error.message);
-      return 0;
+      return report;
     }
     const subs = (data ?? []) as Target[];
     const results = await Promise.allSettled(
@@ -76,23 +101,28 @@ export async function sendPush(userIds: string[], payload: PushPayload, client?:
           );
           return true;
         } catch (error) {
-          const status = (error as { statusCode?: number }).statusCode;
+          const err = error as { statusCode?: number; body?: string; message?: string };
+          const status = err.statusCode ?? null;
+          const service = serviceOf(sub.endpoint);
+          const reason = String(err.body || err.message || "").replace(/\s+/g, " ").slice(0, 200);
           // Abonnement expiré ou révoqué : on le supprime.
           if (status === 404 || status === 410) {
             if (admin) await admin.from("push_subscriptions").delete().eq("id", sub.id);
             else await db.rpc("push_forget", { p_id: sub.id });
           } else {
-            console.error("push: envoi refusé", status ?? (error as Error).message);
+            console.error("push: envoi refusé", status, service, reason);
           }
+          report.failures.push({ service, status, reason });
           return false;
         }
       }),
     );
-    return results.filter((r) => r.status === "fulfilled" && r.value).length;
+    report.sent = results.filter((r) => r.status === "fulfilled" && r.value).length;
+    return report;
   } catch (error) {
     // Une notification ratée ne doit jamais bloquer l'application.
     console.error("push: erreur", (error as Error).message);
-    return 0;
+    return report;
   }
 }
 

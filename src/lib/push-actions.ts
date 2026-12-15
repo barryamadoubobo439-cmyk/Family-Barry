@@ -1,7 +1,7 @@
 "use server";
 
 import { getViewer } from "@/lib/data";
-import { sendPush } from "@/lib/push";
+import { sendPushReport, type PushReport } from "@/lib/push";
 
 type Subscription = { endpoint: string; keys: { p256dh: string; auth: string } };
 
@@ -39,9 +39,9 @@ export async function countMyPushDevices(): Promise<number> {
 }
 
 /** Envoie une notification d'appel de test aux appareils de l'utilisateur connecté. */
-export async function sendTestPush(): Promise<number> {
+export async function sendTestPush(): Promise<PushReport> {
   const { supabase, userId } = await getViewer();
-  return sendPush(
+  return sendPushReport(
     [userId],
     {
       title: "📞 Test de sonnerie Family Barry",

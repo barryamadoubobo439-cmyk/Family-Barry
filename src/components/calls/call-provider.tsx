@@ -3,7 +3,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getBrowserClient } from "@/lib/supabase/client";
-import { finishCall, startCall as startCallAction } from "@/app/(app)/appels/actions";
+import { finishCall, ringAgain, startCall as startCallAction } from "@/app/(app)/appels/actions";
 import { CallScreen } from "./call-screen";
 import { Ringer } from "./ringer";
 
@@ -23,6 +23,8 @@ type Member = { id: string; display_name: string };
 
 /** Durée de sonnerie avant « pas de réponse ». */
 const RING_TIMEOUT_MS = 40_000;
+/** Moments où la notification d'appel est renvoyée pour faire sonner à nouveau (ms après le début). */
+const RING_AGAIN_AT = [8_000, 16_000, 24_000, 32_000];
 /** Délai de tolérance quand la connexion est coupée (changement de réseau, tunnel…). */
 const DISCONNECT_GRACE_MS = 10_000;
 
@@ -105,6 +107,7 @@ export function CallProvider({
   const channelRef = useRef<RealtimeChannel | null>(null);
   const pendingIce = useRef<RTCIceCandidateInit[]>([]);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const starting = useRef(false);
   const readyInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const disconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null);
@@ -300,9 +303,8 @@ export function CallProvider({
   }, []);
 
   /** Appeler un membre. */
-  const startCall = useCallback(
+  const placeCall = useCallback(
     async (peerId: string, kind: CallKind) => {
-      if (phaseRef.current !== "idle" && phaseRef.current !== "ended") return;
       cleanup();
       setErrorMessage("");
       setMicOn(true);
@@ -347,6 +349,14 @@ export function CallProvider({
         endLocally("Connexion au serveur impossible");
         return;
       }
+      // Une notification ne sonne qu'une fois : on la renvoie pour que le téléphone sonne pendant toute la durée de l'appel.
+      for (const delay of RING_AGAIN_AT) {
+        timers.current.push(
+          setTimeout(() => {
+            if (callRef.current?.id === info.id && phaseRef.current === "outgoing") void ringAgain(info.id).catch(() => {});
+          }, delay),
+        );
+      }
       timers.current.push(
         setTimeout(() => {
           if (callRef.current?.id === info.id && phaseRef.current === "outgoing") {
@@ -357,6 +367,21 @@ export function CallProvider({
       );
     },
     [cleanup, connect, endLocally, keepAwake, names, setCall, setPhase],
+  );
+
+  /** Appeler un membre (un seul appel à la fois, même en cas de double appui). */
+  const startCall = useCallback(
+    async (peerId: string, kind: CallKind) => {
+      if (phaseRef.current !== "idle" && phaseRef.current !== "ended") return;
+      if (starting.current) return;
+      starting.current = true;
+      try {
+        await placeCall(peerId, kind);
+      } finally {
+        starting.current = false;
+      }
+    },
+    [placeCall],
   );
 
   /** Décrocher. */

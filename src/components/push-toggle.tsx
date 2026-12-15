@@ -107,11 +107,16 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
     setTesting(true);
     setTestResult("");
     try {
-      const n = await sendTestPush();
+      const { sent, failures } = await sendTestPush();
+      const failed = failures
+        .map((f) => `${f.service} : refusé${f.status ? ` (${f.status})` : ""}${f.reason ? ` – ${f.reason}` : ""}`)
+        .join(" · ");
       setTestResult(
-        n > 0
-          ? "Notification envoyée. Verrouillez votre téléphone ou quittez l’application : elle doit arriver dans quelques secondes."
-          : "Aucun appareil n’a pu être joint. Désactivez puis réactivez les notifications.",
+        sent > 0
+          ? `Notification envoyée à ${sent} appareil${sent > 1 ? "s" : ""}. Elle doit arriver dans quelques secondes.${failed ? ` Problème sur : ${failed}` : ""}`
+          : failed
+            ? `Envoi refusé : ${failed}. Désactivez puis réactivez les notifications, puis réessayez.`
+            : "Aucun appareil n’a pu être joint. Désactivez puis réactivez les notifications.",
       );
     } catch {
       setTestResult("Échec de l’envoi. Réessayez.");
