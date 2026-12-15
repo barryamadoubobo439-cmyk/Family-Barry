@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { InstallAppButton } from "@/components/install-app";
 import { PushToggle } from "@/components/push-toggle";
 import { getFamilyContext } from "@/lib/data";
 import { formatMoney } from "@/lib/money";
@@ -73,6 +74,8 @@ export default async function DashboardPage() {
         </h1>
         <p className="text-stone-600">Voici ce qui se passe dans la famille.</p>
       </div>
+
+      <InstallAppButton variant="banner" />
 
       <PushToggle compact />
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ADMIN_LINK, MORE_LINKS } from "@/lib/nav-links";
 import { getFamilyContext } from "@/lib/data";
+import { InstallAppButton } from "@/components/install-app";
 
 export const metadata: Metadata = { title: "Plus" };
 
@@ -11,6 +12,7 @@ export default async function MorePage() {
   return (
     <div className="space-y-6">
       <h1 className="page-title">Plus</h1>
+      <InstallAppButton variant="tile" />
       <ul className="grid grid-cols-2 gap-3">
         {MORE.map((link) => (
           <li key={link.href}>

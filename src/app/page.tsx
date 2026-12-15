@@ -1,5 +1,6 @@
 import { Logo } from "@/components/logo";
 import Link from "next/link";
+import { InstallAppButton } from "@/components/install-app";
 
 const FEATURES = [
   { icon: "✅", title: "Tâches", text: "Répartissez les corvées et suivez ce qui est fait." },
@@ -26,7 +27,10 @@ export default function LandingPage() {
           Tâches, liste de courses, agenda et messages : un espace privé que seuls les membres de
           votre famille peuvent voir.
         </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div className="mt-8">
+          <InstallAppButton variant="hero" />
+        </div>
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
           <Link href="/connexion?mode=inscription" className="btn-primary px-6 py-3 text-base">
             Créer un compte
           </Link>

@@ -5,6 +5,7 @@ import { Avatar } from "@/components/avatar";
 import { CallProvider } from "@/components/calls/call-provider";
 import { BottomNav, SideNav } from "@/components/nav";
 import { ServiceWorkerRegister } from "@/components/push-toggle";
+import { InstallAppButton } from "@/components/install-app";
 import { GroupCallInvites } from "@/components/group-calls/group-call-invites";
 import { TimezoneSync } from "@/components/timezone-sync";
 import { getFamilyContext } from "@/lib/data";
@@ -25,6 +26,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <span className="truncate font-bold">{family.name}</span>
         </Link>
         <SideNav isAdmin={profile.role === "admin"} />
+        <div className="mt-4">
+          <InstallAppButton variant="nav" />
+        </div>
         <Link
           href="/profil"
           className="mt-auto flex items-center gap-3 rounded-xl px-2 py-2 text-sm hover:bg-stone-100"

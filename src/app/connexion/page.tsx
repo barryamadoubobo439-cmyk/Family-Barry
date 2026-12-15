@@ -2,6 +2,7 @@ import { Logo } from "@/components/logo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/form";
+import { InstallAppButton } from "@/components/install-app";
 import { signIn, signUp } from "./actions";
 
 export const metadata: Metadata = { title: "Connexion" };
@@ -83,6 +84,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/connexion"
               </SubmitButton>
             </ActionForm>
           )}
+        </div>
+        <div className="mt-6 flex justify-center">
+          <InstallAppButton variant="hero" />
         </div>
       </div>
     </main>
