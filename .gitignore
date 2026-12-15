@@ -1,0 +1,20 @@
+# Dépendances
+node_modules/
+
+# Builds
+.next/
+dist/
+build/
+out/
+
+# Vercel
+.vercel/
+
+# Variables d'environnement (ne jamais committer de secrets)
+.env
+.env.*
+!.env.example
+
+# Divers
+.DS_Store
+*.log
