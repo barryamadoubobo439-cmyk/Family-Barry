@@ -1,10 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { isNativeApp } from "@/lib/native";
 
 type Platform = "android" | "ios" | "other";
 
-function detect(): Platform {
+function detect(): Platform | null {
+  // Application Android : la sonnerie est gérée par l'application elle-même.
+  if (isNativeApp()) return null;
   const ua = navigator.userAgent;
   if (/android/i.test(ua)) return "android";
   if (/iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";

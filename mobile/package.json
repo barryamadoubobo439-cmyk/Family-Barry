@@ -1,0 +1,13 @@
+{
+  "name": "family-barry-mobile",
+  "private": true,
+  "description": "Application Android native de Family Barry (appels avec écran d'appel et sonnerie).",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/cli": "9.2.0",
+    "@capacitor/core": "9.2.0"
+  }
+}

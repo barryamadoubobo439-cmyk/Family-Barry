@@ -27,17 +27,20 @@ export async function startCall(calleeId: string, kind: "audio" | "video"): Prom
   const { data, error } = await supabase
     .from("calls")
     .insert({ family_id: familyId, caller_id: userId, callee_id: calleeId, kind })
-    .select("id")
+    .select("id, decline_token")
     .single();
   if (error || !data) return { error: "Impossible de lancer l'appel." };
 
   // Envoyée avant de répondre : la sonnerie du destinataire ne doit pas attendre.
-  const calleeDevices = await sendPush([calleeId], callPayload(data.id, kind, profile.display_name, RING_MS), supabase);
+  const calleeDevices = await sendPush([calleeId], callPayload(data.id, kind, profile.display_name, RING_MS, data.decline_token), supabase);
   return { callId: data.id, calleeDevices, pushConfigured: pushEnabled() };
 }
 
-function callPayload(callId: string, kind: "audio" | "video", callerName: string, ringMs: number) {
+function callPayload(callId: string, kind: "audio" | "video", callerName: string, ringMs: number, declineToken?: string) {
   return {
+    kind,
+    callerName,
+    declineToken,
     title: kind === "video" ? "📹 Appel vidéo entrant" : "📞 Appel entrant",
     body: `${callerName} vous appelle`,
     url: `/appels?appel=${callId}`,
@@ -62,7 +65,7 @@ export async function ringAgain(callId: string): Promise<void> {
   if (!call || call.status !== "ringing" || call.caller_id !== userId || !call.callee_id) return;
   const remaining = RING_MS - (Date.now() - new Date(call.created_at).getTime());
   if (remaining < 4000) return;
-  await sendPush([call.callee_id], callPayload(call.id, call.kind, profile.display_name, remaining), supabase);
+  await sendPush([call.callee_id], { ...callPayload(call.id, call.kind, profile.display_name, remaining), repeat: true }, supabase);
   // Appel annulé pendant l'envoi : la notification « Appel manqué » doit rester la dernière affichée.
   const { data: now } = await supabase.from("calls").select("status").eq("id", call.id).single();
   if (now && now.status !== "ringing" && now.status !== "active") {
@@ -76,6 +79,7 @@ function missedPayload(callId: string, kind: string, callerName: string) {
     body: `${callerName} a essayé de vous appeler${kind === "video" ? " (vidéo)" : ""}`,
     url: "/appels",
     tag: `call-${callId}`,
+    endedCallId: callId,
   };
 }
 

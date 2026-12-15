@@ -2,6 +2,7 @@ import "server-only";
 import * as webpush from "web-push";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { fcmEnabled, sendFcm } from "@/lib/fcm";
 
 export type PushPayload = {
   title: string;
@@ -16,7 +17,35 @@ export type PushPayload = {
   callId?: string;
   /** Durée de sonnerie restante (ms) : passé ce délai, la notification devient « Appel manqué ». */
   ringMs?: number;
+  /** Appel audio ou vidéo (application Android : écran d'appel). */
+  kind?: "audio" | "video";
+  /** Nom de l'appelant (application Android : écran d'appel). */
+  callerName?: string;
+  /** Jeton permettant de refuser cet appel depuis l'écran d'appel du téléphone. */
+  declineToken?: string;
+  /** Appel terminé sans réponse : l'application Android arrête la sonnerie de cet appel. */
+  endedCallId?: string;
+  /** Sonnerie renvoyée (web) : inutile pour l'application Android, qui sonne en continu. */
+  repeat?: boolean;
 };
+
+/** Message Firebase (données uniquement, toutes en texte) pour l'application Android. */
+function nativeData(p: PushPayload): Record<string, string> {
+  const base = { title: p.title, body: p.body, url: p.url };
+  if (p.callId) {
+    return {
+      ...base,
+      type: "call",
+      callId: p.callId,
+      kind: p.kind ?? "audio",
+      caller: p.callerName ?? "",
+      ringMs: String(p.ringMs ?? 40000),
+      declineToken: p.declineToken ?? "",
+    };
+  }
+  if (p.endedCallId) return { ...base, type: "call_end", callId: p.endedCallId };
+  return { ...base, type: "message", tag: p.tag ?? "" };
+}
 
 type Target = { id: string; endpoint: string; p256dh: string; auth: string };
 
@@ -43,7 +72,7 @@ function configure() {
 
 /** Les notifications push sont-elles configurées sur le serveur (clés VAPID) ? */
 export function pushEnabled() {
-  return configure();
+  return configure() || fcmEnabled();
 }
 
 /**
@@ -78,19 +107,19 @@ function serviceOf(endpoint: string) {
 /** Comme sendPush, avec le détail des échecs par appareil. */
 export async function sendPushReport(userIds: string[], payload: PushPayload, client?: SupabaseClient): Promise<PushReport> {
   const report: PushReport = { sent: 0, failures: [] };
-  if (!configure() || userIds.length === 0) return report;
+  const web = configure();
+  if ((!web && !fcmEnabled()) || userIds.length === 0) return report;
   const admin = getAdminClient();
   const db = admin ?? client;
   if (!db) return report;
   try {
-    const { data, error } = admin
-      ? await admin.from("push_subscriptions").select("id, endpoint, p256dh, auth").in("user_id", userIds)
-      : await db.rpc("push_targets", { p_user_ids: userIds });
-    if (error) {
-      console.error("push: lecture des abonnements impossible", error.message);
-      return report;
-    }
-    const subs = (data ?? []) as Target[];
+    const { data, error } = !web
+      ? { data: [], error: null }
+      : admin
+        ? await admin.from("push_subscriptions").select("id, endpoint, p256dh, auth").in("user_id", userIds)
+        : await db.rpc("push_targets", { p_user_ids: userIds });
+    if (error) console.error("push: lecture des abonnements impossible", error.message);
+    const subs = (error ? [] : (data ?? [])) as Target[];
     const results = await Promise.allSettled(
       subs.map(async (sub) => {
         try {
@@ -118,12 +147,43 @@ export async function sendPushReport(userIds: string[], payload: PushPayload, cl
       }),
     );
     report.sent = results.filter((r) => r.status === "fulfilled" && r.value).length;
+    if (!payload.repeat) report.sent += await sendNative(userIds, payload, db, Boolean(admin), report);
     return report;
   } catch (error) {
     // Une notification ratée ne doit jamais bloquer l'application.
     console.error("push: erreur", (error as Error).message);
     return report;
   }
+}
+
+/** Application Android native (Firebase). Renvoie le nombre de téléphones joints. */
+async function sendNative(userIds: string[], payload: PushPayload, db: SupabaseClient, isAdmin: boolean, report: PushReport) {
+  if (!fcmEnabled()) return 0;
+  const { data, error } = isAdmin
+    ? await db.from("native_push_tokens").select("id, token").in("user_id", userIds)
+    : await db.rpc("native_targets", { p_user_ids: userIds });
+  if (error) {
+    console.error("fcm: lecture des appareils impossible", error.message);
+    return 0;
+  }
+  const tokens = (data ?? []) as { id: string; token: string }[];
+  const msg = nativeData(payload);
+  const ttl = payload.callId ? Math.max(5, Math.round((payload.ringMs ?? 40000) / 1000)) : 3600;
+  const results = await Promise.all(
+    tokens.map(async (t) => {
+      const r = await sendFcm(t.token, msg, ttl);
+      if (r.ok) return true;
+      if (r.unregistered) {
+        if (isAdmin) await db.from("native_push_tokens").delete().eq("id", t.id);
+        else await db.rpc("native_forget", { p_id: t.id });
+      } else {
+        console.error("fcm: envoi refusé", r.status, r.reason);
+      }
+      report.failures.push({ service: "Application Android", status: r.status || null, reason: r.reason });
+      return false;
+    }),
+  );
+  return results.filter(Boolean).length;
 }
 
 /** « Topic » Web Push : un message plus récent du même sujet remplace l'ancien encore en attente. */

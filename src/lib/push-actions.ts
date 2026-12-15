@@ -53,3 +53,13 @@ export async function sendTestPush(): Promise<PushReport> {
     supabase,
   );
 }
+
+/** Enregistre le jeton Firebase de l'application Android de cet appareil. */
+export async function saveNativeToken(token: string): Promise<{ error?: string }> {
+  const { supabase } = await getViewer();
+  const value = String(token ?? "").trim();
+  if (value.length < 20 || value.length > 4096) return { error: "Jeton invalide." };
+  const { error } = await supabase.rpc("save_native_token", { p_token: value });
+  if (error) console.error("fcm: enregistrement du jeton impossible", error.message);
+  return error ? { error: "Impossible d'activer les appels sur ce téléphone." } : {};
+}

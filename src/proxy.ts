@@ -49,6 +49,8 @@ export async function proxy(request: NextRequest) {
   if (pathname === "/api/group-calls/sweep") return response;
   // Version en ligne : consultée aussi avant connexion (détection des mises à jour).
   if (pathname === "/api/version") return response;
+  // Refus depuis l'écran d'appel Android : protégé par le jeton de refus de l'appel.
+  if (pathname === "/api/native/decline") return response;
   if (!isLoggedIn && pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Non connecté" }, { status: 401 });
   }

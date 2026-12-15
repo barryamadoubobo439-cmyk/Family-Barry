@@ -56,8 +56,15 @@ export default async function CallsPage() {
   const others = members.filter((m) => m.id !== userId);
   // Appels restés « sonne » (appelant parti sans raccrocher) : passés en manqués avant l'affichage.
   await supabase.rpc("expire_stale_calls");
-  const { data: pushRows } = await supabase.rpc("push_targets", { p_user_ids: others.map((m) => m.id) });
-  const reachable = new Set(((pushRows ?? []) as { user_id: string }[]).map((r) => r.user_id));
+  const ids = others.map((m) => m.id);
+  // Joignable application fermée : notifications web ou application Android inscrite.
+  const [{ data: pushRows }, { data: nativeRows }] = await Promise.all([
+    supabase.rpc("push_targets", { p_user_ids: ids }),
+    supabase.rpc("native_targets", { p_user_ids: ids }),
+  ]);
+  const reachable = new Set(
+    [...((pushRows ?? []) as { user_id: string }[]), ...((nativeRows ?? []) as { user_id: string }[])].map((r) => r.user_id),
+  );
   const { data } = await supabase
     .from("calls")
     .select("id, caller_id, callee_id, kind, status, created_at, answered_at, ended_at")

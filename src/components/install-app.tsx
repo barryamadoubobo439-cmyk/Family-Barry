@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Logo } from "@/components/logo";
+import { isNativeApp } from "@/lib/native";
 
 /**
  * Bouton « Télécharger l'application » :
@@ -77,7 +78,8 @@ function subscribe(cb: () => void) {
 }
 type Snapshot = "server" | "standalone" | "installed" | "prompt" | "manual";
 function getSnapshot(): Snapshot {
-  if (isStandalone()) return "standalone";
+  // Dans l'application Android native, Family Barry est déjà installée.
+  if (isStandalone() || isNativeApp()) return "standalone";
   if (installedNow) return "installed";
   return window.__fbInstallPrompt ? "prompt" : "manual";
 }

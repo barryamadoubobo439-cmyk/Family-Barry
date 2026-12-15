@@ -3,6 +3,7 @@ import { Avatar } from "@/components/avatar";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { PushToggle } from "@/components/push-toggle";
 import { RingtoneHelp } from "@/components/ringtone-help";
+import { AndroidAppCard } from "@/components/android-app-card";
 import { UpdateSettings } from "@/components/app-update";
 import { getFamilyContext } from "@/lib/data";
 import { updateDisplayName } from "@/lib/family-actions";
@@ -43,6 +44,7 @@ export default async function ProfilePage() {
         </ActionForm>
       </section>
 
+      <AndroidAppCard />
       <section className="card">
         <h2 className="mb-3 font-semibold">Notifications</h2>
         <PushToggle />

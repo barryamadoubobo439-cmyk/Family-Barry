@@ -1,0 +1,13 @@
+{
+  "appId": "com.familybarry.app",
+  "appName": "Family Barry",
+  "webDir": "www",
+  "server": {
+    "url": "https://family-barry-kohl.vercel.app/accueil",
+    "allowNavigation": ["family-barry-kohl.vercel.app"],
+    "errorPath": "index.html"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

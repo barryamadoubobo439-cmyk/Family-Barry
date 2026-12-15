@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { deletePushSubscription, savePushSubscription, sendTestPush } from "@/lib/push-actions";
+import { isNativeApp } from "@/lib/native";
+import { NativeCallSetup, syncNativeToken } from "@/components/native-call-setup";
 
 type State = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on";
 
@@ -44,6 +46,16 @@ async function subscribeDevice(reg: ServiceWorkerRegistration) {
 
 /** Bouton « Activer les notifications » (appels et messages) pour cet appareil. */
 export function PushToggle({ compact = false }: { compact?: boolean }) {
+  const [native, setNative] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNative(isNativeApp());
+  }, []);
+  if (native) return <NativeCallSetup compact={compact} />;
+  return <WebPushToggle compact={compact} />;
+}
+
+function WebPushToggle({ compact }: { compact: boolean }) {
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -180,6 +192,11 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
  */
 export function ServiceWorkerRegister() {
   useEffect(() => {
+    // Application Android : les appels passent par Firebase, on (ré)inscrit simplement ce téléphone.
+    if (isNativeApp()) {
+      void syncNativeToken().catch(() => {});
+      return;
+    }
     if (!("serviceWorker" in navigator)) return;
     void (async () => {
       try {

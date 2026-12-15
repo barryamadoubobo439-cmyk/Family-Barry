@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Family Barry</string>
+    <string name="title_activity_main">Family Barry</string>
+    <string name="package_name">com.familybarry.app</string>
+    <string name="custom_url_scheme">com.familybarry.app</string>
+</resources>
