@@ -8,6 +8,7 @@ export type Profile = {
   display_name: string;
   family_id: string | null;
   role: "admin" | "member";
+  avatar_path: string | null;
 };
 
 export type Family = {
@@ -26,7 +27,7 @@ export const getViewer = cache(async () => {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, display_name, family_id, role")
+    .select("id, display_name, family_id, role, avatar_path")
     .eq("id", userId)
     .single<Profile>();
   if (!profile) redirect("/connexion");
@@ -47,7 +48,7 @@ export const getFamilyContext = cache(async () => {
       .single<Family>(),
     viewer.supabase
       .from("profiles")
-      .select("id, display_name, family_id, role")
+      .select("id, display_name, family_id, role, avatar_path")
       .eq("family_id", viewer.profile.family_id)
       .order("created_at")
       .returns<Profile[]>(),

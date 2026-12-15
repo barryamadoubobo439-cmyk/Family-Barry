@@ -1,3 +1,4 @@
+import { Avatar } from "@/components/avatar";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -147,9 +148,12 @@ export default async function DashboardPage() {
           {messages.data?.length ? (
             <ul className="space-y-2">
               {messages.data.map((m) => (
-                <li key={m.id} className="text-sm">
-                  <span className="font-medium">{(m.author_id && names.get(m.author_id)) ?? "Ancien membre"} : </span>
-                  <span className="line-clamp-2 text-stone-600">{m.audio_path ? "🎙️ Message vocal" : m.image_path ? `📷 ${m.body ?? "Photo"}` : m.body}</span>
+                <li key={m.id} className="flex items-start gap-2 text-sm">
+                  <Avatar id={m.author_id ?? "x"} name={(m.author_id && names.get(m.author_id)) || "?"} size="sm" />
+                  <p className="min-w-0">
+                    <span className="font-medium">{(m.author_id && names.get(m.author_id)) ?? "Ancien membre"} : </span>
+                    <span className="line-clamp-2 text-stone-600">{m.audio_path ? "🎙️ Message vocal" : m.image_path ? `📷 ${m.body ?? "Photo"}` : m.body}</span>
+                  </p>
                 </li>
               ))}
             </ul>

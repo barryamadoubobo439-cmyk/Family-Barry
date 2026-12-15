@@ -22,6 +22,15 @@ export type FinanceEntry = {
   contribution_id: string | null;
 };
 
+/** Opération complète (page de détail). */
+export type FinanceEntryDetail = FinanceEntry & {
+  beneficiary_id: string | null;
+  beneficiary_name: string | null;
+  occurred_time: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
 export type Contribution = {
   id: string;
   title: string;

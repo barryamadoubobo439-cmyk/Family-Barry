@@ -56,11 +56,14 @@ function VideoTile({ meeting, tile }: { meeting: RealtimeKitClient; tile: Tile }
           className={`h-full w-full object-cover ${tile.self ? "-scale-x-100" : ""}`}
         />
       ) : (
-        <Avatar id={tile.userId} name={tile.name} size="lg" />
+        <Avatar id={tile.userId} name={tile.name} size="xl" />
       )}
-      <span className="absolute bottom-2 left-2 rounded-full bg-black/50 px-2 py-0.5 text-xs">
-        {tile.audio ? "" : "🔇 "}
-        {tile.self ? "Vous" : tile.name}
+      <span className="absolute bottom-2 left-2 flex max-w-[85%] items-center gap-1.5 rounded-full bg-black/50 py-0.5 pr-2 pl-0.5 text-xs">
+        <Avatar id={tile.userId} name={tile.name} size="xs" />
+        <span className="truncate">
+          {tile.audio ? "" : "🔇 "}
+          {tile.self ? "Vous" : tile.name}
+        </span>
       </span>
     </div>
   );

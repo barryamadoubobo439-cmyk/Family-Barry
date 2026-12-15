@@ -71,3 +71,19 @@ export function startOfTodayIso(timeZone: string, now = new Date()): string {
       ?.value.replace("GMT", "") || "+00:00";
   return new Date(`${day}T00:00:00${offset}`).toISOString();
 }
+
+/** Heure actuelle « HH:MM » dans le fuseau donné. */
+export function nowTimeIn(timeZone: string, date = new Date()): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+}
+
+/** Date complète en toutes lettres : « lundi 15 décembre 2026 ». */
+export function formatLongDate(day: string) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(`${day}T00:00:00Z`));
+}

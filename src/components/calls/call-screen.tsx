@@ -134,12 +134,13 @@ export function CallScreen(props: {
       >
         {!showRemoteVideo && (
           <div className={phase === "incoming" || phase === "outgoing" ? "animate-pulse" : ""}>
-            <div className="scale-[2.2] p-6">
-              <Avatar id={props.peerId} name={peerName} />
-            </div>
+            <Avatar id={props.peerId} name={peerName} size="2xl" className="shadow-2xl ring-4 ring-white/20" />
           </div>
         )}
-        <h2 className="mt-4 text-2xl font-semibold">{peerName}</h2>
+        <h2 className="mt-4 flex items-center gap-2 text-2xl font-semibold">
+          {showRemoteVideo && <Avatar id={props.peerId} name={peerName} size="sm" />}
+          {peerName}
+        </h2>
         <p className="mt-1 text-white/80">
           {phase === "active" && props.startedAt ? (
             props.reconnecting ? (

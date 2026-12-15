@@ -62,7 +62,7 @@ const MAX_SIDE = 1600;
 
 export type PreparedPhoto = { blob: Blob; width: number; height: number; url: string };
 
-async function decode(file: File): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> {
+export async function decode(file: File): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> {
   if ("createImageBitmap" in window) {
     try {
       const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });

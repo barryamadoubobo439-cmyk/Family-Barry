@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Avatar } from "@/components/avatar";
+import { AvatarEditor } from "@/components/avatar-editor";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { PushToggle } from "@/components/push-toggle";
 import { RingtoneHelp } from "@/components/ringtone-help";
@@ -12,18 +12,29 @@ import { signOut } from "@/app/connexion/actions";
 export const metadata: Metadata = { title: "Mon profil" };
 
 export default async function ProfilePage() {
-  const { profile, email } = await getFamilyContext();
+  const { profile, email, familyId } = await getFamilyContext();
 
   return (
     <div className="space-y-6">
       <h1 className="page-title">Profil et paramètres</h1>
 
-      <section className="card flex items-center gap-4">
-        <Avatar id={profile.id} name={profile.display_name} />
-        <div className="min-w-0">
-          <p className="font-semibold">{profile.display_name}</p>
+      <section className="card space-y-4" aria-labelledby="photo-titre">
+        <div className="min-w-0 text-center sm:text-left">
+          <p className="text-lg font-semibold">{profile.display_name}</p>
           <p className="truncate text-sm text-stone-500">{email}</p>
         </div>
+        <h2 id="photo-titre" className="sr-only">
+          Photo de profil
+        </h2>
+        <AvatarEditor
+          userId={profile.id}
+          familyId={familyId}
+          name={profile.display_name}
+          hasPhoto={Boolean(profile.avatar_path)}
+        />
+        <p className="text-xs text-stone-500">
+          Votre photo est visible uniquement par les membres de votre famille : messages, appels, liste des membres…
+        </p>
       </section>
 
       <section className="card">

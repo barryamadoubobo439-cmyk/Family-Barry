@@ -95,3 +95,10 @@ export const AlertIcon = (props: P) => (
     <path d="M12 7.5v5.5M12 16.5v.01" />
   </svg>
 );
+
+export const RotateIcon = (props: P) => (
+  <svg viewBox="0 0 24 24" className={props.className} {...a11y(props)} {...stroke}>
+    <path d="M20 11a8 8 0 1 0-2.34 5.66" />
+    <path d="M20 4v7h-7" />
+  </svg>
+);

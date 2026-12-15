@@ -1,3 +1,4 @@
+import { Avatar } from "@/components/avatar";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EventForm } from "@/components/event-form";
@@ -77,7 +78,10 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
                       <p className="mt-1 whitespace-pre-line text-sm break-words text-stone-600">{event.description}</p>
                     )}
                     {event.created_by && names.get(event.created_by) && (
-                      <p className="mt-1 text-xs text-stone-400">Ajouté par {names.get(event.created_by)}</p>
+                      <p className="mt-1.5 flex items-center gap-1.5 text-xs text-stone-400">
+                        <Avatar id={event.created_by} name={names.get(event.created_by) ?? "?"} size="xs" />
+                        Ajouté par {names.get(event.created_by)}
+                      </p>
                     )}
                   </div>
                   <form action={deleteEvent}>

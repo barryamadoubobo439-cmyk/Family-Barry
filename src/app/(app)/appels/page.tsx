@@ -133,9 +133,7 @@ export default async function CallsPage() {
               const present = new Set(c.group_call_attendance.filter((a) => !a.left_at).map((a) => a.user_id));
               return (
                 <li key={c.id} className="card flex items-center gap-3">
-                  <span aria-hidden className="text-2xl">
-                    {c.kind === "video" ? "📹" : "📞"}
-                  </span>
+                  <KindAvatar id={c.created_by} name={(c.created_by && names.get(c.created_by)) || "?"} kind={c.kind} />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">
                       {c.kind === "video" ? "Vidéo" : "Audio"} de groupe ·{" "}
@@ -192,9 +190,7 @@ export default async function CallsPage() {
                 const people = new Set(c.group_call_attendance.map((a) => a.user_id)).size;
                 return (
                   <li key={c.id} className="flex items-center gap-3 px-4 py-3">
-                    <span aria-hidden className="text-lg">
-                      {c.kind === "video" ? "📹" : "📞"}
-                    </span>
+                    <KindAvatar id={c.created_by} name={(c.created_by && names.get(c.created_by)) || "?"} kind={c.kind} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">
                         Groupe · {(c.created_by && names.get(c.created_by)) ?? "Ancien membre"}
@@ -228,9 +224,7 @@ export default async function CallsPage() {
               if (call.status === "cancelled") label = outgoing ? "Annulé" : "Appel manqué";
               return (
                 <li key={call.id} className="flex items-center gap-3 px-4 py-3">
-                  <span aria-hidden className="text-lg">
-                    {call.kind === "video" ? "📹" : "📞"}
-                  </span>
+                  <KindAvatar id={peerId} name={peerName} kind={call.kind} />
                   <div className="min-w-0 flex-1">
                     <p className={`truncate font-medium ${missed ? "text-red-600" : ""}`}>
                       {outgoing ? "↗" : "↙"} {peerName}
@@ -247,5 +241,20 @@ export default async function CallsPage() {
         )}
       </section>
     </div>
+  );
+}
+
+/** Photo du membre avec un petit badge du type d'appel (audio ou vidéo). */
+function KindAvatar({ id, name, kind }: { id: string | null; name: string; kind: string }) {
+  return (
+    <span className="relative shrink-0">
+      <Avatar id={id ?? "x"} name={name} />
+      <span
+        aria-hidden
+        className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] shadow ring-1 ring-stone-200"
+      >
+        {kind === "video" ? "📹" : "📞"}
+      </span>
+    </span>
   );
 }

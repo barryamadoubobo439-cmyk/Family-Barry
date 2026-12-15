@@ -7,6 +7,7 @@ import { parseAmount } from "@/lib/money";
 import type { ActionState } from "@/lib/action-state";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 async function adminContext() {
   const ctx = await getFamilyContext();
@@ -26,10 +27,14 @@ export async function addEntry(_: ActionState, formData: FormData): Promise<Acti
   const category = String(formData.get("category") ?? "").trim();
   const label = String(formData.get("label") ?? "").trim();
   const occurredOn = String(formData.get("occurred_on") ?? "");
+  const occurredTime = String(formData.get("occurred_time") ?? "");
   const memberId = String(formData.get("member_id") ?? "") || null;
+  const beneficiaryId = String(formData.get("beneficiary_id") ?? "") || null;
+  const beneficiaryName = beneficiaryId ? "" : String(formData.get("beneficiary_name") ?? "").trim();
   if (!amount) return { error: "Saisissez un montant valide (nombre entier, en francs guinéens)." };
   if (!category) return { error: "Choisissez une catégorie." };
   if (memberId && !ctx.members.some((m) => m.id === memberId)) return { error: "Membre inconnu." };
+  if (beneficiaryId && !ctx.members.some((m) => m.id === beneficiaryId)) return { error: "Bénéficiaire inconnu." };
 
   const { error } = await ctx.supabase.from("finance_entries").insert({
     family_id: ctx.familyId,
@@ -38,7 +43,10 @@ export async function addEntry(_: ActionState, formData: FormData): Promise<Acti
     category: category.slice(0, 60),
     label: label ? label.slice(0, 200) : null,
     occurred_on: DATE.test(occurredOn) ? occurredOn : undefined,
+    occurred_time: TIME.test(occurredTime) ? occurredTime : null,
     member_id: memberId,
+    beneficiary_id: beneficiaryId,
+    beneficiary_name: beneficiaryName ? beneficiaryName.slice(0, 120) : null,
   });
   if (error) return { error: "Impossible d'enregistrer l'opération." };
   refresh();
@@ -50,6 +58,7 @@ export async function deleteEntry(formData: FormData) {
   if (!ctx) return;
   await ctx.supabase.from("finance_entries").delete().eq("id", String(formData.get("id")));
   refresh();
+  if (formData.get("back") === "1") redirect("/finances");
 }
 
 export async function createContribution(_: ActionState, formData: FormData): Promise<ActionState> {

@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { Ringer } from "@/components/calls/ringer";
+import { Avatar } from "@/components/avatar";
 
-type Invite = { callId: string; kind: "audio" | "video"; from: string };
+type Invite = { callId: string; kind: "audio" | "video"; from: string; fromId: string | null };
 
 /** Délai pendant lequel une invitation sonne. */
 const RING_MS = 45_000;
@@ -32,7 +33,7 @@ export function GroupCallInvites({ userId, names }: { userId: string; names: Rec
         .maybeSingle<{ id: string; kind: "audio" | "video"; status: string; created_by: string | null; created_at: string }>();
       if (cancelled || !call || call.status !== "active" || call.created_by === userId) return;
       if (Date.now() - +new Date(call.created_at) > RING_MS) return;
-      setInvite({ callId, kind: call.kind, from: (call.created_by && names[call.created_by]) || "Un proche" });
+      setInvite({ callId, kind: call.kind, from: (call.created_by && names[call.created_by]) || "Un proche", fromId: call.created_by });
       clearTimeout(timer);
       timer = setTimeout(() => setInvite((i) => (i?.callId === callId ? null : i)), RING_MS);
     };
@@ -86,10 +87,15 @@ export function GroupCallInvites({ userId, names }: { userId: string; names: Rec
       className="fixed inset-x-3 top-3 z-[60] mx-auto max-w-md rounded-2xl bg-stone-900 p-4 text-white shadow-2xl"
     >
       <Ringer mode="incoming" />
-      <p className="font-semibold">
-        {visible.kind === "video" ? "📹 Appel vidéo de groupe" : "📞 Appel audio de groupe"}
-      </p>
-      <p className="text-sm text-stone-300">{visible.from} vous invite à rejoindre l’appel.</p>
+      <div className="flex items-center gap-3">
+        <Avatar id={visible.fromId ?? "x"} name={visible.from} size="lg" className="animate-pulse ring-2 ring-white/30" />
+        <div className="min-w-0">
+          <p className="font-semibold">
+            {visible.kind === "video" ? "📹 Appel vidéo de groupe" : "📞 Appel audio de groupe"}
+          </p>
+          <p className="text-sm text-stone-300">{visible.from} vous invite à rejoindre l’appel.</p>
+        </div>
+      </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <button
           type="button"

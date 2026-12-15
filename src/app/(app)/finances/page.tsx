@@ -5,7 +5,9 @@ import { ActionForm, SubmitButton } from "@/components/form";
 import { getFamilyContext } from "@/lib/data";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, type Contribution, type FinanceEntry } from "@/lib/finance";
 import { formatMoney } from "@/lib/money";
-import { formatDueDate, getTimeZone, todayIn } from "@/lib/time";
+import { formatDueDate, getTimeZone, nowTimeIn, todayIn } from "@/lib/time";
+import { Avatar } from "@/components/avatar";
+import { Disclosure } from "@/components/disclosure";
 import { addEntry, createContribution, deleteEntry } from "./actions";
 
 export const metadata: Metadata = { title: "Finances" };
@@ -35,7 +37,9 @@ export default async function FinancesPage({ searchParams }: PageProps<"/finance
   const isAdmin = profile.role === "admin";
   const currency = family.currency;
   const money = (n: number) => formatMoney(n, currency);
-  const today = todayIn(await getTimeZone());
+  const tz = await getTimeZone();
+  const today = todayIn(tz);
+  const now = nowTimeIn(tz);
   const names = new Map(members.map((m) => [m.id, m.display_name]));
 
   const { data: summaryRows } = await supabase.rpc("finance_summary");
@@ -79,6 +83,7 @@ export default async function FinancesPage({ searchParams }: PageProps<"/finance
           type={type}
           month={month}
           today={today}
+          now={now}
           money={money}
           names={names}
           members={members}
@@ -105,6 +110,7 @@ async function Operations({
   type,
   month,
   today,
+  now,
   money,
   names,
   members,
@@ -115,6 +121,7 @@ async function Operations({
   type: "" | "recettes" | "depenses";
   month: string;
   today: string;
+  now: string;
   money: (n: number) => string;
   names: Map<string, string>;
   members: { id: string; display_name: string }[];
@@ -153,10 +160,15 @@ async function Operations({
   return (
     <>
       {isAdmin && (
-        <details className="card group" open={entries.length === 0}>
-          <summary className="cursor-pointer list-none font-semibold">
-            <span className="text-brand-700">＋</span> Nouvelle opération
-          </summary>
+        <Disclosure
+          className="card group"
+          initiallyOpen={entries.length === 0}
+          summary={
+            <>
+              <span className="text-brand-700">＋</span> Nouvelle opération
+            </>
+          }
+        >
           <ActionForm action={addEntry} className="mt-4 grid gap-3 sm:grid-cols-2">
             <fieldset className="sm:col-span-2">
               <legend className="label">Type</legend>
@@ -196,19 +208,27 @@ async function Operations({
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="label" className="label">
-                Description <span className="font-normal text-stone-400">(facultatif)</span>
+                Motif <span className="font-normal text-stone-400">(facultatif)</span>
               </label>
               <input id="label" name="label" maxLength={200} placeholder="Ex. Frais de scolarité de Fatou" className="input" />
             </div>
-            <div>
-              <label htmlFor="occurred_on" className="label">
-                Date
-              </label>
-              <input id="occurred_on" name="occurred_on" type="date" defaultValue={today} className="input" />
+            <div className="grid grid-cols-2 gap-3 sm:col-span-2">
+              <div>
+                <label htmlFor="occurred_on" className="label">
+                  Date
+                </label>
+                <input id="occurred_on" name="occurred_on" type="date" defaultValue={today} className="input" />
+              </div>
+              <div>
+                <label htmlFor="occurred_time" className="label">
+                  Heure
+                </label>
+                <input id="occurred_time" name="occurred_time" type="time" defaultValue={now} className="input" />
+              </div>
             </div>
             <div>
               <label htmlFor="member_id" className="label">
-                Membre concerné <span className="font-normal text-stone-400">(facultatif)</span>
+                Dépôt ou retrait effectué par <span className="font-normal text-stone-400">(facultatif)</span>
               </label>
               <select id="member_id" name="member_id" defaultValue="" className="input">
                 <option value="">—</option>
@@ -219,11 +239,36 @@ async function Operations({
                 ))}
               </select>
             </div>
+            <div>
+              <label htmlFor="beneficiary_id" className="label">
+                Reçu ou dépensé par <span className="font-normal text-stone-400">(facultatif)</span>
+              </label>
+              <select id="beneficiary_id" name="beneficiary_id" defaultValue="" className="input">
+                <option value="">—</option>
+                {members.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.display_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="beneficiary_name" className="label">
+                Ou bénéficiaire hors famille <span className="font-normal text-stone-400">(facultatif)</span>
+              </label>
+              <input
+                id="beneficiary_name"
+                name="beneficiary_name"
+                maxLength={120}
+                placeholder="Ex. École Les Palmiers, pharmacie…"
+                className="input"
+              />
+            </div>
             <div className="sm:col-span-2">
               <SubmitButton pendingText="Enregistrement…">Enregistrer</SubmitButton>
             </div>
           </ActionForm>
-        </details>
+        </Disclosure>
       )}
 
       <section className="space-y-3">
@@ -261,35 +306,55 @@ async function Operations({
           </p>
         )}
 
+        {entries.length > 0 && <p className="text-xs text-stone-500">Touchez une opération pour voir tous ses détails.</p>}
         {entries.length === 0 ? (
           <p className="card text-center text-stone-500">Aucune opération.</p>
         ) : (
           <ul className="card divide-y divide-stone-100 p-0 sm:p-0">
             {entries.map((e) => (
-              <li key={e.id} className="flex items-center gap-3 px-4 py-3">
-                <span
-                  aria-hidden
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                    e.kind === "income" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
-                  }`}
+              <li key={e.id} className="flex items-center gap-1 pr-2">
+                <Link
+                  href={`/finances/operations/${e.id}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 transition hover:bg-stone-50 active:bg-stone-100"
+                  aria-label={`${e.kind === "income" ? "Recette" : "Dépense"} de ${money(e.amount)} : ${e.label || e.category}. Voir le détail`}
                 >
-                  {e.kind === "income" ? "↗" : "↘"}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{e.label || e.category}</p>
-                  <p className="truncate text-xs text-stone-500">
-                    {formatDueDate(e.occurred_on)} · {e.category}
-                    {e.member_id && names.get(e.member_id) ? ` · ${names.get(e.member_id)}` : ""}
-                  </p>
-                </div>
-                <span
-                  className={`shrink-0 text-right text-sm font-semibold tabular-nums ${
-                    e.kind === "income" ? "text-emerald-700" : "text-red-700"
-                  }`}
-                >
-                  {e.kind === "income" ? "+" : "−"}
-                  {money(e.amount)}
-                </span>
+                  <span className="relative shrink-0">
+                    <span
+                      aria-hidden
+                      className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold ${
+                        e.kind === "income" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
+                      }`}
+                    >
+                      {e.kind === "income" ? "↗" : "↘"}
+                    </span>
+                    {e.member_id && names.get(e.member_id) && (
+                      <Avatar
+                        id={e.member_id}
+                        name={names.get(e.member_id)!}
+                        size="xs"
+                        className="absolute -right-1 -bottom-1 ring-2 ring-white"
+                      />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{e.label || e.category}</p>
+                    <p className="truncate text-xs text-stone-500">
+                      {formatDueDate(e.occurred_on)} · {e.category}
+                      {e.member_id && names.get(e.member_id) ? ` · ${names.get(e.member_id)}` : ""}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 text-right text-sm font-semibold tabular-nums ${
+                      e.kind === "income" ? "text-emerald-700" : "text-red-700"
+                    }`}
+                  >
+                    {e.kind === "income" ? "+" : "−"}
+                    {money(e.amount)}
+                  </span>
+                  <span aria-hidden className="shrink-0 text-stone-300">
+                    ›
+                  </span>
+                </Link>
                 {isAdmin && (
                   <form action={deleteEntry}>
                     <input type="hidden" name="id" value={e.id} />
@@ -345,10 +410,15 @@ async function Contributions({
   return (
     <>
       {isAdmin && (
-        <details className="card" open={!contributions?.length}>
-          <summary className="cursor-pointer list-none font-semibold">
-            <span className="text-brand-700">＋</span> Nouvelle cotisation
-          </summary>
+        <Disclosure
+          className="card"
+          initiallyOpen={!contributions?.length}
+          summary={
+            <>
+              <span className="text-brand-700">＋</span> Nouvelle cotisation
+            </>
+          }
+        >
           <ActionForm action={createContribution} keepValues className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label htmlFor="title" className="label">
@@ -386,7 +456,7 @@ async function Contributions({
               <SubmitButton pendingText="Création…">Créer la cotisation</SubmitButton>
             </div>
           </ActionForm>
-        </details>
+        </Disclosure>
       )}
 
       {!contributions?.length ? (

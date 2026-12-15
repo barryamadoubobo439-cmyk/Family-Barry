@@ -165,12 +165,21 @@ export default async function ContributionPage({ params }: PageProps<"/finances/
         ) : (
           <ul className="card divide-y divide-stone-100 p-0 sm:p-0">
             {payments.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{(p.member_id && names.get(p.member_id)) ?? "Ancien membre"}</p>
-                  <p className="text-xs text-stone-500">{formatDueDate(p.occurred_on)}</p>
-                </div>
-                <span className="text-sm font-semibold text-emerald-700 tabular-nums">+{money(p.amount)}</span>
+              <li key={p.id} className="flex items-center gap-1 pr-2">
+                <Link
+                  href={`/finances/operations/${p.id}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 transition hover:bg-stone-50 active:bg-stone-100"
+                >
+                  <Avatar id={p.member_id ?? "x"} name={(p.member_id && names.get(p.member_id)) || "?"} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{(p.member_id && names.get(p.member_id)) ?? "Ancien membre"}</p>
+                    <p className="text-xs text-stone-500">{formatDueDate(p.occurred_on)}</p>
+                  </div>
+                  <span className="text-sm font-semibold text-emerald-700 tabular-nums">+{money(p.amount)}</span>
+                  <span aria-hidden className="text-stone-300">
+                    ›
+                  </span>
+                </Link>
                 {isAdmin && (
                   <form action={deleteEntry}>
                     <input type="hidden" name="id" value={p.id} />

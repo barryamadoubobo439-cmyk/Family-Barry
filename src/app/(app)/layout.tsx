@@ -1,7 +1,7 @@
 import { Logo } from "@/components/logo";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Avatar } from "@/components/avatar";
+import { Avatar, AvatarProvider } from "@/components/avatar";
 import { CallProvider } from "@/components/calls/call-provider";
 import { BottomNav, SideNav } from "@/components/nav";
 import { ServiceWorkerRegister } from "@/components/push-toggle";
@@ -16,6 +16,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const { family, profile, members, userId } = await getFamilyContext();
 
   return (
+    <AvatarProvider members={members}>
     <CallProvider userId={userId} members={members.map((m) => ({ id: m.id, display_name: m.display_name }))}>
     <div className="min-h-screen md:flex">
       <TimezoneSync />
@@ -61,5 +62,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       )}
     </div>
     </CallProvider>
+    </AvatarProvider>
   );
 }
