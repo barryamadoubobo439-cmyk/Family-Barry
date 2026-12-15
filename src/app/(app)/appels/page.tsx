@@ -4,7 +4,11 @@ import { CallButtons } from "@/components/calls/call-buttons";
 import { PushToggle } from "@/components/push-toggle";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { getFamilyContext } from "@/lib/data";
+import Link from "next/link";
+import { GroupCallLauncher } from "@/components/group-calls/group-call-launcher";
 import { formatDateTime, getTimeZone } from "@/lib/time";
+import { rtkEnabled } from "@/lib/realtimekit";
+import { getQuotaStatus, quotaSettings } from "@/lib/rtk-quota";
 
 export const metadata: Metadata = { title: "Appels" };
 
@@ -18,6 +22,27 @@ type CallRow = {
   answered_at: string | null;
   ended_at: string | null;
 };
+
+type GroupCallRow = {
+  id: string;
+  kind: "audio" | "video";
+  status: string;
+  created_by: string | null;
+  created_at: string;
+  ended_at: string | null;
+  group_call_invites: { user_id: string }[];
+  group_call_attendance: { user_id: string | null; joined_at: string; left_at: string | null }[];
+};
+
+/** Minutes-participants d'un appel de groupe (ce que Cloudflare décompte). */
+function participantMinutes(call: GroupCallRow) {
+  const now = Date.now();
+  const secs = call.group_call_attendance.reduce(
+    (sum, a) => sum + Math.max(0, ((a.left_at ? +new Date(a.left_at) : now) - +new Date(a.joined_at)) / 1000),
+    0,
+  );
+  return secs / 60;
+}
 
 function duration(call: CallRow) {
   if (!call.answered_at || !call.ended_at) return null;
@@ -37,6 +62,23 @@ export default async function CallsPage() {
     .returns<CallRow[]>();
   const names = new Map(members.map((m) => [m.id, m.display_name]));
 
+  const groupEnabled = rtkEnabled();
+  const settings = quotaSettings();
+  const [{ data: groupCalls }, quota] = await Promise.all([
+    supabase
+      .from("group_calls")
+      .select(
+        "id, kind, status, created_by, created_at, ended_at, group_call_invites(user_id), group_call_attendance(user_id, joined_at, left_at)",
+      )
+      .order("created_at", { ascending: false })
+      .limit(15)
+      .returns<GroupCallRow[]>(),
+    groupEnabled ? getQuotaStatus(supabase).catch(() => null) : Promise.resolve(null),
+  ]);
+  const activeGroup = (groupCalls ?? []).filter(
+    (c) => c.status === "active" && (c.created_by === userId || c.group_call_invites.some((i) => i.user_id === userId)),
+  );
+
   return (
     <div className="space-y-6">
       <AutoRefresh seconds={30} />
@@ -45,7 +87,9 @@ export default async function CallsPage() {
       <PushToggle compact />
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Appeler</h2>
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">
+          Appeler une personne
+        </h2>
         {others.length === 0 ? (
           <p className="card text-stone-500">
             Invitez d’abord un proche depuis la page Famille pour pouvoir l’appeler.
@@ -62,6 +106,92 @@ export default async function CallsPage() {
           </ul>
         )}
       </section>
+
+      {activeGroup.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">En cours</h2>
+          <ul className="space-y-2">
+            {activeGroup.map((c) => {
+              const present = new Set(c.group_call_attendance.filter((a) => !a.left_at).map((a) => a.user_id));
+              return (
+                <li key={c.id} className="card flex items-center gap-3">
+                  <span aria-hidden className="text-2xl">
+                    {c.kind === "video" ? "📹" : "📞"}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">
+                      {c.kind === "video" ? "Vidéo" : "Audio"} de groupe ·{" "}
+                      {(c.created_by && names.get(c.created_by)) ?? "Un proche"}
+                    </p>
+                    <p className="text-xs text-stone-500">
+                      {present.size} personne{present.size > 1 ? "s" : ""} connectée{present.size > 1 ? "s" : ""}
+                    </p>
+                  </div>
+                  <Link href={`/appels/groupe/${c.id}`} className="btn-primary">
+                    Rejoindre
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <section>
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Appel de groupe</h2>
+        {!groupEnabled ? (
+          <p className="card text-sm text-stone-500">
+            Les appels de groupe seront disponibles dès que Cloudflare RealtimeKit sera configuré par
+            l’administrateur.
+          </p>
+        ) : others.length < 2 ? (
+          <p className="card text-sm text-stone-500">
+            Il faut au moins trois membres dans la famille pour un appel de groupe. Pour appeler une seule
+            personne, utilisez les boutons ci-dessus.
+          </p>
+        ) : (
+          <GroupCallLauncher
+            members={others.map((m) => ({ id: m.id, display_name: m.display_name }))}
+            maxAudio={settings.maxParticipants.audio}
+            maxVideo={settings.maxParticipants.video}
+            blocked={{
+              audio: quota?.pools.audio.level === "blocked",
+              video: quota?.pools.video.level === "blocked",
+            }}
+          />
+        )}
+      </section>
+
+      {(groupCalls ?? []).some((c) => c.status !== "active") && (
+        <section>
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">
+            Appels de groupe récents
+          </h2>
+          <ul className="card divide-y divide-stone-100 p-0 sm:p-0">
+            {(groupCalls ?? [])
+              .filter((c) => c.status !== "active")
+              .map((c) => {
+                const people = new Set(c.group_call_attendance.map((a) => a.user_id)).size;
+                return (
+                  <li key={c.id} className="flex items-center gap-3 px-4 py-3">
+                    <span aria-hidden className="text-lg">
+                      {c.kind === "video" ? "📹" : "📞"}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">
+                        Groupe · {(c.created_by && names.get(c.created_by)) ?? "Ancien membre"}
+                      </p>
+                      <p className="text-xs text-stone-500">
+                        {formatDateTime(c.created_at, tz)} · {people} participant{people > 1 ? "s" : ""} ·{" "}
+                        {Math.ceil(participantMinutes(c))} min-participants
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+          </ul>
+        </section>
+      )}
 
       <section>
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Historique</h2>

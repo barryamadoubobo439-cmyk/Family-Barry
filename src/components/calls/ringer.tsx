@@ -39,7 +39,8 @@ export function Ringer({ mode }: { mode: "incoming" | "outgoing" | null }) {
         beep(880, 0, 0.35, 0.25);
         beep(660, 0.4, 0.35, 0.25);
         beep(880, 0.8, 0.35, 0.25);
-        navigator.vibrate?.([400, 200, 400]);
+        // Le navigateur n'autorise la vibration qu'après un premier geste de l'utilisateur.
+        if (navigator.userActivation?.hasBeenActive ?? true) navigator.vibrate?.([400, 200, 400]);
       } else {
         beep(440, 0, 1, 0.06);
       }
@@ -48,7 +49,7 @@ export function Ringer({ mode }: { mode: "incoming" | "outgoing" | null }) {
     const id = setInterval(ring, mode === "incoming" ? 2500 : 3000);
     return () => {
       clearInterval(id);
-      navigator.vibrate?.(0);
+      if (navigator.userActivation?.hasBeenActive ?? true) navigator.vibrate?.(0);
       void ctx?.close().catch(() => {});
     };
   }, [mode]);

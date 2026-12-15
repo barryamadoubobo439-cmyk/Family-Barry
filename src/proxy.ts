@@ -44,6 +44,8 @@ export async function proxy(request: NextRequest) {
     return redirect;
   };
 
+  // Tâche planifiée : protégée par son propre secret (CRON_SECRET).
+  if (pathname === "/api/group-calls/sweep") return response;
   if (!isLoggedIn && pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Non connecté" }, { status: 401 });
   }

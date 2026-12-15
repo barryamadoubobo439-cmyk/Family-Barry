@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MORE_LINKS as MORE } from "@/lib/nav-links";
+import { ADMIN_LINK, MORE_LINKS } from "@/lib/nav-links";
+import { getFamilyContext } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Plus" };
 
-export default function MorePage() {
+export default async function MorePage() {
+  const { profile } = await getFamilyContext();
+  const MORE = profile.role === "admin" ? [...MORE_LINKS, ADMIN_LINK] : MORE_LINKS;
   return (
     <div className="space-y-6">
       <h1 className="page-title">Plus</h1>

@@ -13,3 +13,6 @@ export const MORE_LINKS = [
   { href: "/famille", label: "Famille", icon: "👨‍👩‍👧‍👦" },
   { href: "/profil", label: "Mon profil", icon: "👤" },
 ] as const;
+
+/** Visible uniquement par les administrateurs de la famille. */
+export const ADMIN_LINK = { href: "/administration", label: "Administration", icon: "⚙️" } as const;

@@ -7,7 +7,7 @@ const COLORS = [
   "bg-lime-200 text-lime-900",
 ];
 
-export function Avatar({ id, name, size = "md" }: { id: string; name: string; size?: "sm" | "md" }) {
+export function Avatar({ id, name, size = "md" }: { id: string; name: string; size?: "sm" | "md" | "lg" }) {
   const hash = [...id].reduce((acc, c) => acc + c.charCodeAt(0), 0);
   const initials =
     name
@@ -16,7 +16,7 @@ export function Avatar({ id, name, size = "md" }: { id: string; name: string; si
       .slice(0, 2)
       .map((part) => part[0]!.toUpperCase())
       .join("") || "?";
-  const dims = size === "sm" ? "h-7 w-7 text-xs" : "h-10 w-10 text-sm";
+  const dims = size === "sm" ? "h-7 w-7 text-xs" : size === "lg" ? "h-16 w-16 text-xl" : "h-10 w-10 text-sm";
   return (
     <span
       aria-hidden

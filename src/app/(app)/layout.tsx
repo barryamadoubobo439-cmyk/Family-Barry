@@ -5,6 +5,7 @@ import { Avatar } from "@/components/avatar";
 import { CallProvider } from "@/components/calls/call-provider";
 import { BottomNav, SideNav } from "@/components/nav";
 import { ServiceWorkerRegister } from "@/components/push-toggle";
+import { GroupCallInvites } from "@/components/group-calls/group-call-invites";
 import { TimezoneSync } from "@/components/timezone-sync";
 import { getFamilyContext } from "@/lib/data";
 
@@ -16,13 +17,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <div className="min-h-screen md:flex">
       <TimezoneSync />
       <ServiceWorkerRegister />
+      <GroupCallInvites userId={userId} names={Object.fromEntries(members.map((m) => [m.id, m.display_name]))} />
 
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-stone-200 bg-white p-4 md:flex">
         <Link href="/accueil" className="mb-6 flex items-center gap-2 px-2">
           <Logo className="h-8 w-8" />
           <span className="truncate font-bold">{family.name}</span>
         </Link>
-        <SideNav />
+        <SideNav isAdmin={profile.role === "admin"} />
         <Link
           href="/profil"
           className="mt-auto flex items-center gap-3 rounded-xl px-2 py-2 text-sm hover:bg-stone-100"
