@@ -5,6 +5,7 @@ import { SecurityCenter } from "@/components/security/center";
 import { fmtDate, getFounderContext } from "@/lib/founder";
 import { getSecurityStatus } from "@/lib/security";
 import { cancelTransfer, startTransfer } from "../actions";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Sécurité" };
 
@@ -28,7 +29,7 @@ export default async function FounderSecurityPage({ searchParams }: PageProps<"/
 
   return (
     <div className="space-y-4">
-      <h1 className="page-title">Sécurité du compte fondateur</h1>
+      <PageHeader title="Sécurité du compte fondateur" icon="shield" tone="mint" />
 
       <p className="text-sm text-stone-600">
         Votre statut de fondateur est lié à votre <strong>compte</strong> ({email}), jamais à un appareil : perdre ou

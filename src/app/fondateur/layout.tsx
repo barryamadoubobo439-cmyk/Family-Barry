@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Logo } from "@/components/logo";
+import { Wordmark } from "@/components/logo";
+import { Icon } from "@/components/icons";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { MfaEnroll } from "@/components/security/mfa";
 import { FounderNav } from "@/components/founder/founder-nav";
 import { getFounderContext } from "@/lib/founder";
@@ -13,16 +15,21 @@ export default async function FounderLayout({ children }: { children: ReactNode 
   const { supabase, access, profile } = await getFounderContext();
 
   const header = (
-    <header className="sticky top-0 z-10 border-b border-stone-800 bg-stone-900 text-white">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-        <Link href="/fondateur" className="flex min-w-0 items-center gap-2">
-          <Logo className="h-7 w-7" />
-          <span className="truncate font-bold">Family Barry</span>
-          <span className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-stone-900">FONDATEUR</span>
+    <header className="fb-night sticky top-0 z-10 overflow-hidden border-b border-white/10 bg-[#0d0b1d] text-white">
+      <div aria-hidden className="bg-aurora aurora-animated pointer-events-none absolute inset-0 opacity-25" />
+      <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+        <Link href="/fondateur" className="flex min-w-0 items-center gap-2.5">
+          <Wordmark size="sm" />
+          <span className="rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold tracking-widest text-stone-950">
+            FONDATEUR
+          </span>
         </Link>
-        <Link href="/accueil" className="shrink-0 text-sm text-stone-300 hover:text-white">
-          ← Application
-        </Link>
+        <div className="flex items-center gap-3">
+          <ThemeToggle className="hidden w-32 bg-white/10 sm:grid" />
+          <Link href="/accueil" className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold text-white/90 hover:bg-white/20">
+            <Icon name="home" className="h-4 w-4" /> Application
+          </Link>
+        </div>
       </div>
     </header>
   );
@@ -30,7 +37,7 @@ export default async function FounderLayout({ children }: { children: ReactNode 
   // Pouvoirs du fondateur : la base exige une session vérifiée par double authentification.
   if (!access?.strong_session) {
     return (
-      <div className="min-h-screen bg-stone-50">
+      <div className="min-h-screen">
         {header}
         <main className="mx-auto max-w-md space-y-4 px-4 py-8">
           <section className="card space-y-3">
@@ -58,16 +65,16 @@ export default async function FounderLayout({ children }: { children: ReactNode 
   ].filter(Boolean);
 
   return (
-    <div className="min-h-screen bg-stone-50">
+    <div className="min-h-screen">
       {header}
-      <div className="mx-auto max-w-5xl space-y-5 px-4 pt-4 pb-16">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 pt-5 pb-16">
         <FounderNav openReports={openReports ?? 0} />
         {warnings.length > 0 && (
           <Link
             href="/fondateur/securite"
-            className="block rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+            className="rise flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900"
           >
-            ⚠️ Sécurité : {warnings.join(", ")}. <span className="font-medium underline">Vérifier</span>
+            <Icon name="shield" className="h-4 w-4 shrink-0" /> Sécurité : {warnings.join(", ")}. <span className="font-medium underline">Vérifier</span>
           </Link>
         )}
         <main>{children}</main>

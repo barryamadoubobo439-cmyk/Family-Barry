@@ -3,6 +3,7 @@ import { ActionForm, SubmitButton } from "@/components/form";
 import { ConfirmButton } from "@/components/confirm-button";
 import { fmtDate, getFounderContext } from "@/lib/founder";
 import { setAnnouncement, setBooleanSetting } from "../actions";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Paramètres" };
 
@@ -29,7 +30,7 @@ export default async function FounderSettingsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="page-title">Paramètres de la plateforme</h1>
+      <PageHeader title="Paramètres de la plateforme" icon="sliders" tone="violet" />
       <p className="text-sm text-stone-600">Ces réglages s’appliquent à toutes les familles. Chaque changement est inscrit au journal.</p>
 
       {TOGGLES.map((t) => {

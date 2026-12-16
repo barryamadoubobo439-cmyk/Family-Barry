@@ -75,7 +75,7 @@ export function AssistantLauncher({ isAdmin, members }: { isAdmin: boolean; memb
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Ouvrir l'Assistant IA Family Barry"
-        className={`${inChat ? "hidden md:flex" : "flex"} fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 items-center gap-2 rounded-full bg-brand-600 py-3 pr-4 pl-3 font-semibold text-white shadow-lg shadow-brand-900/25 transition hover:bg-brand-700 active:scale-95 md:right-8 md:bottom-8`}
+        className={`${inChat ? "hidden md:flex" : "flex"} fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 items-center gap-2 rounded-full bg-brand-600 py-3 pr-4 pl-3 font-semibold text-white shadow-lg shadow-brand-900/25 transition hover:brightness-110 active:scale-95 md:right-8 md:bottom-8`}
       >
         <MicIcon className="h-6 w-6" />
         <span className="text-sm">Assistant</span>
@@ -235,7 +235,7 @@ function AssistantPanel({ isAdmin, members, onClose }: { isAdmin: boolean; membe
   const examples = isAdmin ? EXAMPLES_ADMIN : EXAMPLES_MEMBER;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/50 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -341,7 +341,7 @@ function AssistantPanel({ isAdmin, members, onClose }: { isAdmin: boolean; membe
                 disabled={busy}
                 aria-label={listening ? "Arrêter l'écoute" : "Parler à l'assistant"}
                 className={`relative flex h-16 w-16 items-center justify-center rounded-full text-white shadow-lg transition active:scale-95 disabled:opacity-50 ${
-                  listening ? "bg-red-500" : "bg-brand-600 hover:bg-brand-700"
+                  listening ? "bg-red-500" : "bg-brand-600 hover:brightness-110"
                 }`}
               >
                 {listening && <span className="absolute inset-0 animate-ping rounded-full bg-red-400 opacity-60" />}
@@ -368,7 +368,7 @@ function AssistantPanel({ isAdmin, members, onClose }: { isAdmin: boolean; membe
             <button
               type="submit"
               disabled={busy || !input.trim()}
-              className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+              className="btn-primary px-4 py-2 disabled:opacity-40"
             >
               Envoyer
             </button>

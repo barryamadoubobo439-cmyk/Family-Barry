@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Icon, type IconName } from "@/components/icons";
 
-const TABS = [
-  { href: "/fondateur", label: "Tableau de bord", icon: "📊" },
-  { href: "/fondateur/utilisateurs", label: "Utilisateurs", icon: "👥" },
-  { href: "/fondateur/familles", label: "Familles", icon: "🏡" },
-  { href: "/fondateur/signalements", label: "Signalements", icon: "🚩" },
-  { href: "/fondateur/journal", label: "Journal", icon: "🧾" },
-  { href: "/fondateur/parametres", label: "Paramètres", icon: "🎛️" },
-  { href: "/fondateur/securite", label: "Sécurité", icon: "🛡️" },
-] as const;
+const TABS: { href: string; label: string; icon: IconName }[] = [
+  { href: "/fondateur", label: "Tableau de bord", icon: "chart" },
+  { href: "/fondateur/utilisateurs", label: "Utilisateurs", icon: "users" },
+  { href: "/fondateur/familles", label: "Familles", icon: "home" },
+  { href: "/fondateur/signalements", label: "Signalements", icon: "flag" },
+  { href: "/fondateur/journal", label: "Journal", icon: "journal" },
+  { href: "/fondateur/parametres", label: "Paramètres", icon: "sliders" },
+  { href: "/fondateur/securite", label: "Sécurité", icon: "shield" },
+];
 
 export function FounderNav({ openReports }: { openReports: number }) {
   const pathname = usePathname();
@@ -25,14 +26,12 @@ export function FounderNav({ openReports }: { openReports: number }) {
               <Link
                 href={t.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition ${
-                  active ? "bg-stone-900 text-white" : "bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-100"
-                }`}
+                className={active ? "chip-active" : "chip"}
               >
-                <span aria-hidden>{t.icon}</span>
+                <Icon name={t.icon} className="h-4 w-4" />
                 {t.label}
                 {t.href === "/fondateur/signalements" && openReports > 0 && (
-                  <span className="rounded-full bg-red-600 px-1.5 text-xs text-white">{openReports}</span>
+                  <span className="badge bg-red-600 text-white">{openReports}</span>
                 )}
               </Link>
             </li>

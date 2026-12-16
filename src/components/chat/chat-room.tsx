@@ -449,10 +449,10 @@ export function ChatRoom({
   return (
     <div
       style={style}
-      className="fixed inset-x-0 top-[57px] bottom-[calc(61px+env(safe-area-inset-bottom))] z-[5] flex flex-col bg-[#f5f1eb] md:relative md:inset-auto md:z-auto md:h-[calc(100dvh-4rem)] md:overflow-hidden md:rounded-3xl md:border md:border-stone-200 md:shadow-sm"
+      className="chat-wall fixed inset-x-0 top-[57px] bottom-[calc(4rem+max(env(safe-area-inset-bottom),0.6rem))] z-[5] flex flex-col md:relative md:inset-auto md:z-auto md:h-[calc(100dvh-5rem)] md:overflow-hidden md:rounded-[2rem] md:border md:hairline md:shadow-[var(--shadow-card)]"
     >
       {/* En-tête de la conversation */}
-      <div className="flex shrink-0 items-center gap-3 border-b border-stone-200/80 bg-white/90 px-4 py-2.5 backdrop-blur">
+      <div className="glass flex shrink-0 items-center gap-3 border-b hairline px-4 py-2.5">
         <div className="flex -space-x-2">
           {members.slice(0, 4).map((m) => (
             <span key={m.id} className="rounded-full ring-2 ring-white">
@@ -461,7 +461,7 @@ export function ChatRoom({
           ))}
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base leading-tight font-bold">Messages de la famille</h1>
+          <h1 className="truncate font-display text-base leading-tight font-bold">Messages de la famille</h1>
           <p className="truncate text-xs text-stone-500" aria-live="polite">
             {typingNames.length ? (
               <span className="font-medium text-brand-700">
@@ -616,14 +616,14 @@ export function ChatRoom({
       {/* Message d'erreur */}
       {toast && (
         <div className="pointer-events-none relative">
-          <p role="alert" className="animate-pop-in pointer-events-auto absolute inset-x-3 bottom-2 rounded-xl bg-stone-900 px-4 py-2.5 text-sm text-white shadow-lg">
+          <p role="alert" className="fb-night animate-pop-in pointer-events-auto absolute inset-x-3 bottom-2 rounded-xl bg-stone-900 px-4 py-2.5 text-sm text-white shadow-lg">
             {toast}
           </p>
         </div>
       )}
 
       {/* Rédaction */}
-      <div className="shrink-0 border-t border-stone-200/80 bg-white/95 px-2 pt-2 pb-2 backdrop-blur md:px-3 md:pb-3">
+      <div className="glass shrink-0 border-t hairline px-2 pt-2 pb-2 md:px-3 md:pb-3">
         <Composer
           draftKey={`fb-draft-${familyId}`}
           onSendText={sendText}
@@ -707,7 +707,7 @@ function Bubble({
   const sending = item.pending?.status === "sending";
   const emojiOnly = !item.image && !item.audio && !!item.body && item.body.length <= 16 && EMOJI_ONLY.test(item.body.trim());
   const corner = tail ? (mine ? "rounded-br-md" : "rounded-bl-md") : "";
-  const color = mine ? "bg-brand-600 text-white" : "bg-white text-stone-900";
+  const color = mine ? "bg-aurora text-white shadow-[0_6px_16px_-10px_rgba(106,62,240,0.9)]" : "bg-white text-stone-900 shadow-sm";
 
   let inner: ReactNode;
   if (emojiOnly) {
@@ -874,7 +874,7 @@ function PhotoViewer({
   }, []);
 
   return createPortal(
-    <div className="animate-fade-in fixed inset-0 z-[70] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label="Photo">
+    <div className="fb-night animate-fade-in fixed inset-0 z-[70] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label="Photo">
       <div className="flex items-center gap-2 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
         <button type="button" onClick={() => history.back()} aria-label="Fermer la photo" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10 active:scale-90">
           <CloseIcon className="h-6 w-6" />

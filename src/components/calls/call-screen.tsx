@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import type { CallKind, Phase } from "./call-provider";
+import { CamOff, CamOn, FlipCam, HangUp, MicOff, MicOn } from "@/components/group-calls/meeting-icons";
+import { Icon } from "@/components/icons";
 
 function useAttach(stream: MediaStream | null) {
   const ref = useRef<HTMLVideoElement & HTMLAudioElement>(null);
@@ -100,7 +102,7 @@ export function CallScreen(props: {
       role="dialog"
       aria-modal="true"
       aria-label={`Appel avec ${peerName}`}
-      className="fixed inset-0 z-50 flex flex-col bg-stone-900 text-white"
+      className="fb-night fixed inset-0 z-50 flex flex-col bg-stone-900 text-white"
     >
       {/* Vidéo de l'autre personne (ou son audio) */}
       {isVideo ? (
@@ -163,10 +165,10 @@ export function CallScreen(props: {
         {phase === "incoming" && (
           <div className="flex justify-around">
             <RoundButton label="Refuser" onClick={props.onDecline} color="bg-red-600 hover:bg-red-700">
-              ✕
+              <HangUp className="h-7 w-7" />
             </RoundButton>
             <RoundButton label="Décrocher" onClick={props.onAccept} color="bg-emerald-500 hover:bg-emerald-600">
-              {isVideo ? "📹" : "📞"}
+              <Icon name={isVideo ? "video" : "phone"} className="h-7 w-7" />
             </RoundButton>
           </div>
         )}
@@ -174,15 +176,15 @@ export function CallScreen(props: {
         {(phase === "outgoing" || phase === "connecting" || phase === "active") && (
           <div className="flex flex-wrap justify-center gap-6">
             <RoundButton label={props.micOn ? "Micro" : "Muet"} onClick={props.onToggleMic} active={props.micOn}>
-              {props.micOn ? "🎙️" : "🔇"}
+              {props.micOn ? <MicOn className="h-6 w-6" /> : <MicOff className="h-6 w-6" />}
             </RoundButton>
             {isVideo && (
               <>
                 <RoundButton label="Caméra" onClick={props.onToggleCam} active={props.camOn}>
-                  {props.camOn ? "📷" : "🚫"}
+                  {props.camOn ? <CamOn className="h-6 w-6" /> : <CamOff className="h-6 w-6" />}
                 </RoundButton>
                 <RoundButton label="Retourner" onClick={props.onFlip}>
-                  🔄
+                  <FlipCam className="h-6 w-6" />
                 </RoundButton>
               </>
             )}
@@ -191,7 +193,7 @@ export function CallScreen(props: {
               onClick={props.onHangUp}
               color="bg-red-600 hover:bg-red-700"
             >
-              ☎️
+              <HangUp className="h-7 w-7" />
             </RoundButton>
           </div>
         )}

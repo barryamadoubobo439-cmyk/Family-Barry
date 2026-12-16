@@ -9,6 +9,7 @@ import type { Contribution, FinanceEntry } from "@/lib/finance";
 import { formatMoney } from "@/lib/money";
 import { formatDueDate, getTimeZone, todayIn } from "@/lib/time";
 import { deleteContribution, deleteEntry, recordPayment, setContributionArchived } from "../../actions";
+import { Icon } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Cotisation" };
 
@@ -44,10 +45,11 @@ export default async function ContributionPage({ params }: PageProps<"/finances/
 
   return (
     <div className="space-y-6">
-      <Link href="/finances?vue=cotisations" className="text-sm font-medium text-brand-700 hover:underline">
-        ← Cotisations
+      <Link href="/finances?vue=cotisations" className="btn-ghost -ml-2 w-fit text-brand-700">
+        <Icon name="chevron" className="h-4 w-4 rotate-180" /> Cotisations
       </Link>
       <div>
+        <p className="eyebrow">Cotisation</p>
         <h1 className="page-title break-words">{contribution.title}</h1>
         <p className="text-sm text-stone-600">
           {money(contribution.amount_per_member)} par membre
@@ -66,7 +68,7 @@ export default async function ContributionPage({ params }: PageProps<"/finances/
         <div className="flex items-end justify-between gap-3">
           <div>
             <p className="text-sm text-stone-600">Collecté</p>
-            <p className="text-2xl font-bold text-emerald-700">{money(collected)}</p>
+            <p className="font-display text-3xl font-bold tracking-tight text-emerald-700">{money(collected)}</p>
           </div>
           <p className="text-right text-sm text-stone-600">
             sur {money(expected)}
@@ -74,16 +76,16 @@ export default async function ContributionPage({ params }: PageProps<"/finances/
             reste {money(Math.max(0, expected - collected))}
           </p>
         </div>
-        <div className="mt-3 h-2 rounded-full bg-stone-200" aria-hidden>
+        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-stone-200" aria-hidden>
           <div
-            className="h-2 rounded-full bg-emerald-500"
+            className="bg-aurora h-2.5 rounded-full transition-[width] duration-1000"
             style={{ width: `${expected ? Math.min(100, Math.round((collected / expected) * 100)) : 0}%` }}
           />
         </div>
       </section>
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Par membre</h2>
+        <h2 className="section-title mb-2">Par membre</h2>
         <ul className="card divide-y divide-stone-100 p-0 sm:p-0">
           {members.map((m) => {
             const paid = paidBy.get(m.id) ?? 0;
@@ -159,7 +161,7 @@ export default async function ContributionPage({ params }: PageProps<"/finances/
       )}
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Paiements reçus</h2>
+        <h2 className="section-title mb-2">Paiements reçus</h2>
         {!payments?.length ? (
           <p className="card text-center text-stone-500">Aucun paiement pour l’instant.</p>
         ) : (

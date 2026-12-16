@@ -16,7 +16,7 @@ export default async function FounderTransferPage() {
   const hasFactor = aal?.nextLevel === "aal2";
 
   return (
-    <SecurityShell title="Devenir fondateur de Family Barry" icon="👑">
+    <SecurityShell title="Devenir fondateur de Family Barry" icon="crown">
       <p className="text-sm text-stone-700">
         <strong>{transfer.from}</strong> vous propose de reprendre le statut de fondateur : l’autorité la plus élevée de la
         plateforme. Le transfert est immédiat et définitif ; l’ancien fondateur redevient un utilisateur ordinaire.

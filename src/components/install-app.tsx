@@ -142,7 +142,7 @@ export function InstallAppButton({ variant = "hero" }: { variant?: Variant }) {
       <button
         type="button"
         onClick={install}
-        className="flex w-full items-center gap-3 rounded-xl bg-brand-600 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700"
+        className="bg-aurora flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgba(106,62,240,0.8)] transition hover:brightness-110 active:scale-[0.98]"
       >
         <DownloadIcon className="h-5 w-5" />
         {label}
@@ -153,7 +153,7 @@ export function InstallAppButton({ variant = "hero" }: { variant?: Variant }) {
       <button
         type="button"
         onClick={install}
-        className="flex w-full items-center gap-4 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 p-5 text-left text-white shadow-md transition active:scale-[0.99]"
+        className="bg-aurora aurora-animated flex w-full items-center gap-4 rounded-3xl p-5 text-left text-white shadow-[var(--shadow-pop)] transition active:scale-[0.99]"
       >
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20">
           <DownloadIcon className="h-7 w-7" />
@@ -166,16 +166,16 @@ export function InstallAppButton({ variant = "hero" }: { variant?: Variant }) {
     );
   } else if (variant === "banner") {
     button = (
-      <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 p-4 text-white shadow-md">
+      <div className="fb-night bg-aurora aurora-animated flex flex-wrap items-center gap-x-4 gap-y-3 rounded-3xl p-4 text-white shadow-[var(--shadow-pop)]">
         <Logo className="h-12 w-12 shrink-0 rounded-xl ring-2 ring-white/40" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <p className="font-bold">Installez Family Barry</p>
           <p className="text-sm text-white/90">Une icône sur votre téléphone, comme une vraie application.</p>
         </div>
         <button
           type="button"
           onClick={install}
-          className="flex shrink-0 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-brand-700 shadow-sm transition hover:bg-brand-50"
+          className="flex shrink-0 grow items-center justify-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-bold text-brand-700 shadow-sm transition hover:bg-brand-50 active:scale-95 sm:grow-0"
         >
           <DownloadIcon className="h-5 w-5" />
           Installer
@@ -187,7 +187,7 @@ export function InstallAppButton({ variant = "hero" }: { variant?: Variant }) {
       <button
         type="button"
         onClick={install}
-        className="inline-flex items-center justify-center gap-3 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 px-7 py-4 text-lg font-bold text-white shadow-lg shadow-brand-600/30 transition hover:from-brand-600 hover:to-brand-700 active:scale-[0.98]"
+        className="bg-aurora inline-flex items-center justify-center gap-3 rounded-2xl px-7 py-4 text-lg font-bold text-white shadow-[var(--shadow-pop)] transition hover:brightness-110 active:scale-[0.98]"
       >
         <DownloadIcon className="h-6 w-6" />
         {label}
@@ -334,7 +334,7 @@ function InstallGuide({ device, onClose }: { device: Device; onClose: () => void
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/50 sm:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

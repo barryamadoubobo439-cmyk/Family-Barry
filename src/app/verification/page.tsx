@@ -15,7 +15,7 @@ export default async function VerificationPage() {
   if (data.claims.aal === "aal2") redirect("/accueil");
 
   return (
-    <SecurityShell title="Vérification en deux étapes" icon="🛡️">
+    <SecurityShell title="Vérification en deux étapes" icon="shield">
       <p className="text-sm text-stone-600">
         Ce compte est protégé. Ouvrez votre application d’authentification et saisissez le code affiché pour{" "}
         <strong>Family Barry</strong>.
@@ -24,7 +24,7 @@ export default async function VerificationPage() {
       <p className="text-xs text-stone-500">
         Plusieurs appareils liés (téléphone, tablette, ordinateur) ? Choisissez-en un ci-dessus : ils donnent tous accès.
       </p>
-      <details className="rounded-xl border border-stone-200 px-3 py-2 text-sm text-stone-600">
+      <details className="rounded-2xl border hairline px-3 py-2 text-sm text-stone-600">
         <summary className="cursor-pointer font-medium">Téléphone perdu ou en panne ? Utiliser un code de secours</summary>
         <div className="mt-3">
           <RecoveryCodeForm />

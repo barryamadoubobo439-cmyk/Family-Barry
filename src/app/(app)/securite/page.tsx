@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SecurityCenter } from "@/components/security/center";
 import { getViewer } from "@/lib/data";
 import { getSecurityStatus } from "@/lib/security";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Sécurité du compte" };
 
@@ -16,7 +17,7 @@ export default async function SecurityPage({ searchParams }: PageProps<"/securit
 
   return (
     <div className="space-y-4">
-      <h1 className="page-title">Sécurité du compte</h1>
+      <PageHeader title="Sécurité du compte" subtitle="Double authentification, appareils et codes de secours." icon="shield" tone="mint" />
       <SecurityCenter status={status} email={email} isFounder={false} recovered={recovered} />
     </div>
   );

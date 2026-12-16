@@ -111,7 +111,7 @@ export function Composer({ draftKey, onSendText, onSendVoice, onSendPhotos, onTy
           onClick={rec.finish}
           disabled={rec.state !== "recording"}
           aria-label="Envoyer le message vocal"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white shadow-md transition hover:bg-brand-700 active:scale-90 disabled:opacity-60"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-aurora text-white shadow-md transition hover:brightness-110 active:scale-90 disabled:opacity-60"
         >
           <SendIcon className="ml-0.5 h-5 w-5" />
         </button>
@@ -229,7 +229,7 @@ export function Composer({ draftKey, onSendText, onSendVoice, onSendPhotos, onTy
           onPointerDown={(e) => hasText && e.preventDefault()}
           onClick={hasText ? send : rec.start}
           aria-label={hasText ? "Envoyer" : "Enregistrer un message vocal"}
-          className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white shadow-md shadow-brand-900/20 transition hover:bg-brand-700 active:scale-90"
+          className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-aurora text-white shadow-md shadow-brand-900/20 transition hover:brightness-110 active:scale-90"
         >
           <span className={`absolute transition-all duration-200 ${hasText ? "scale-100 rotate-0 opacity-100" : "scale-50 -rotate-45 opacity-0"}`}>
             <SendIcon className="ml-0.5 h-5 w-5" />
@@ -263,7 +263,7 @@ function PhotoPreview({
   const current = photos[Math.min(index, photos.length - 1)]!;
   // Affiché au-dessus de toute l'application (barre de navigation comprise).
   return createPortal(
-    <div className="animate-fade-in fixed inset-0 z-[70] flex flex-col bg-stone-950 text-white" role="dialog" aria-modal="true" aria-label="Envoyer des photos">
+    <div className="fb-night animate-fade-in fixed inset-0 z-[70] flex flex-col bg-stone-950 text-white" role="dialog" aria-modal="true" aria-label="Envoyer des photos">
       <div className="flex items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
         <button type="button" onClick={onCancel} aria-label="Annuler l’envoi des photos" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10 active:scale-90">
           <CloseIcon className="h-6 w-6" />
@@ -321,7 +321,7 @@ function PhotoPreview({
           placeholder="Ajouter une légende…"
           className="h-12 min-w-0 flex-1 rounded-full bg-white/10 px-4 text-base text-white outline-none placeholder:text-white/50 focus:bg-white/15"
         />
-        <button type="submit" aria-label="Envoyer les photos" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg transition hover:bg-brand-700 active:scale-90">
+        <button type="submit" aria-label="Envoyer les photos" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-aurora text-white shadow-lg transition hover:brightness-110 active:scale-90">
           <SendIcon className="ml-0.5 h-5 w-5" />
         </button>
       </form>

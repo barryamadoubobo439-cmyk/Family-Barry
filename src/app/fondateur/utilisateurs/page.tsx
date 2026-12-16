@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { STATUS_LABEL, fmtDate, founderErrorMessage, getFounderContext } from "@/lib/founder";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Utilisateurs" };
 
@@ -36,7 +37,7 @@ export default async function FounderUsersPage({ searchParams }: PageProps<"/fon
 
   return (
     <div className="space-y-4">
-      <h1 className="page-title">Utilisateurs</h1>
+      <PageHeader title="Utilisateurs" subtitle="Comptes, statuts et modération." icon="users" tone="sky" />
       {supprime && (
         <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           Compte supprimé. L’action est inscrite au journal d’audit.
@@ -55,7 +56,7 @@ export default async function FounderUsersPage({ searchParams }: PageProps<"/fon
           <Link
             key={f.value}
             href={`/fondateur/utilisateurs?${new URLSearchParams({ ...(search ? { q: search } : {}), ...(f.value ? { statut: f.value } : {}) })}`}
-            className={`rounded-full px-3 py-1 text-sm ${status === f.value ? "bg-stone-900 text-white" : "bg-white ring-1 ring-stone-200"}`}
+            className={status === f.value ? "chip-active" : "chip"}
           >
             {f.label}
           </Link>

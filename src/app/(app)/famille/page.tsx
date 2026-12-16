@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Avatar } from "@/components/avatar";
 import { ConfirmButton } from "@/components/confirm-button";
 import { ActionForm, SubmitButton } from "@/components/form";
+import { Icon, IconBadge } from "@/components/icons";
+import { PageHeader } from "@/components/ui/page-header";
 import { getFamilyContext } from "@/lib/data";
 import { leaveFamily, regenerateInviteCode, renameFamily } from "@/lib/family-actions";
 
@@ -13,33 +15,52 @@ export default async function FamilyPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="page-title">{family.name}</h1>
+      <PageHeader
+        eyebrow="Votre famille"
+        title={family.name}
+        subtitle={`${members.length} membre${members.length > 1 ? "s" : ""}`}
+        icon="users"
+        tone="violet"
+      />
 
-      <section className="card">
-        <h2 className="mb-3 font-semibold">Membres ({members.length})</h2>
-        <ul className="space-y-3">
-          {members.map((m) => (
-            <li key={m.id} className="flex items-center gap-3">
+      <section aria-labelledby="membres-titre">
+        <h2 id="membres-titre" className="section-title mb-3">
+          Membres
+        </h2>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {members.map((m, i) => (
+            <li key={m.id} className="card card-hover rise flex items-center gap-3" style={{ "--i": i } as React.CSSProperties}>
               <Avatar id={m.id} name={m.display_name} />
-              <span className="flex-1 font-medium">
-                {m.display_name}
-                {m.id === profile.id && <span className="text-stone-400"> (vous)</span>}
-              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold text-stone-900">
+                  {m.display_name}
+                  {m.id === profile.id && <span className="font-normal text-stone-400"> (vous)</span>}
+                </p>
+                <p className="text-xs text-stone-500">{m.role === "admin" ? "Administrateur" : "Membre"}</p>
+              </div>
               {m.role === "admin" && (
-                <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-900">Admin</span>
+                <span className="badge bg-brand-100 text-brand-700">
+                  <Icon name="shield" className="h-3 w-3" />
+                  Admin
+                </span>
               )}
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="card">
-        <h2 className="mb-1 font-semibold">Inviter un proche</h2>
-        <p className="mb-3 text-sm text-stone-600">
-          Il crée son compte sur Family Barry, puis saisit ce code sur l’écran « Rejoindre une famille ».
-        </p>
+      <section className="card bg-aurora-soft relative overflow-hidden">
+        <div className="flex items-start gap-3">
+          <IconBadge name="heart" tone="rose" />
+          <div>
+            <h2 className="section-title">Inviter un proche</h2>
+            <p className="mb-3 text-sm text-stone-600">
+              Il crée son compte sur Family Barry, puis saisit ce code sur l’écran « Rejoindre une famille ».
+            </p>
+          </div>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
-          <code className="rounded-xl bg-stone-100 px-4 py-2 font-mono text-2xl font-bold tracking-[0.3em] select-all">
+          <code className="surface rounded-2xl border hairline px-5 py-2.5 font-mono text-2xl font-bold tracking-[0.3em] text-brand-700 shadow-sm select-all">
             {family.invite_code}
           </code>
           {isAdmin && (
@@ -57,7 +78,7 @@ export default async function FamilyPage() {
 
       {isAdmin && (
         <section className="card">
-          <h2 className="mb-3 font-semibold">Renommer la famille</h2>
+          <h2 className="section-title mb-3">Renommer la famille</h2>
           <ActionForm action={renameFamily} keepValues className="flex flex-wrap gap-2">
             <label htmlFor="name" className="sr-only">
               Nom de la famille
@@ -68,8 +89,10 @@ export default async function FamilyPage() {
         </section>
       )}
 
-      <section className="card">
-        <h2 className="mb-1 font-semibold">Quitter la famille</h2>
+      <section className="card border-red-200/70">
+        <h2 className="mb-1 flex items-center gap-2 font-display font-bold text-red-700">
+          <Icon name="logout" className="h-5 w-5" /> Quitter la famille
+        </h2>
         <p className="mb-3 text-sm text-stone-600">
           Vous n’aurez plus accès à ses données.
           {members.length === 1 && " Vous êtes le dernier membre : toutes les données de la famille seront supprimées."}

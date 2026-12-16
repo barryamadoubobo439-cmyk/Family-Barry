@@ -1,13 +1,18 @@
 import Link from "next/link";
+import { StatusScreen } from "@/components/ui/status-screen";
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
-      <p className="text-5xl">🧭</p>
-      <h1 className="page-title">Page introuvable</h1>
-      <Link href="/accueil" className="btn-primary">
-        Retour à l’accueil
-      </Link>
-    </main>
+    <StatusScreen
+      code="404"
+      title="Page introuvable"
+      actions={
+        <Link href="/accueil" className="btn-primary">
+          Retour à l’accueil
+        </Link>
+      }
+    >
+      Cette page n’existe pas ou n’est plus disponible.
+    </StatusScreen>
   );
 }

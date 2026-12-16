@@ -137,7 +137,7 @@ export function AvatarEditor({
         aria-label="Changer ma photo de profil"
       >
         <Avatar id={userId} name={name} size="xl" src={preview ?? undefined} className="ring-4 ring-white shadow-md" />
-        <span className="absolute right-0 bottom-0 flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-white shadow ring-4 ring-white transition group-active:scale-90">
+        <span className="absolute right-0 bottom-0 flex h-9 w-9 items-center justify-center rounded-full bg-aurora text-white shadow ring-4 ring-white transition group-active:scale-90">
           <CameraIcon className="h-4.5 w-4.5" />
         </span>
       </button>
@@ -304,7 +304,7 @@ function CropDialog({
       role="dialog"
       aria-modal="true"
       aria-label="Recadrer la photo de profil"
-      className="animate-fade-in fixed inset-0 z-[70] flex flex-col bg-stone-950 text-white"
+      className="fb-night animate-fade-in fixed inset-0 z-[70] flex flex-col bg-stone-950 text-white"
       style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="flex items-center justify-between px-4 py-3">

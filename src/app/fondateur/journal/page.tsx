@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { fmtDate, founderErrorMessage, getFounderContext } from "@/lib/founder";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Journal" };
 
@@ -64,17 +65,17 @@ export default async function FounderJournalPage({ searchParams }: PageProps<"/f
 
   return (
     <div className="space-y-4">
-      <h1 className="page-title">Journal</h1>
+      <PageHeader title="Journal" subtitle="Chaque action sensible est inscrite et horodatée." icon="journal" tone="ink" />
       <div className="flex gap-2">
         <Link
           href="/fondateur/journal"
-          className={`rounded-full px-3 py-1 text-sm ${!incidents ? "bg-stone-900 text-white" : "bg-white ring-1 ring-stone-200"}`}
+          className={!incidents ? "chip-active" : "chip"}
         >
           🧾 Journal d’audit
         </Link>
         <Link
           href="/fondateur/journal?vue=incidents"
-          className={`rounded-full px-3 py-1 text-sm ${incidents ? "bg-stone-900 text-white" : "bg-white ring-1 ring-stone-200"}`}
+          className={incidents ? "chip-active" : "chip"}
         >
           ⚠️ Erreurs techniques
         </Link>

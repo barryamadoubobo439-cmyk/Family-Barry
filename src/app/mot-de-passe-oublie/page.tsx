@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Mot de passe oublié" };
 
 export default function ForgotPasswordPage() {
   return (
-    <SecurityShell title="Mot de passe oublié" icon="🔑">
+    <SecurityShell title="Mot de passe oublié" icon="key">
       <p className="text-sm text-stone-600">
         Saisissez l’adresse email de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe.
       </p>

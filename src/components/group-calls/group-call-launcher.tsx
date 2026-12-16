@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/avatar";
+import { Icon } from "@/components/icons";
 import { startGroupCall } from "@/app/(app)/appels/group-actions";
 
 type Member = { id: string; display_name: string };
@@ -80,7 +81,7 @@ export function GroupCallLauncher({
           disabled={pending || selected.length === 0 || total > maxVideo}
           onClick={() => launch("video")}
         >
-          📹 Réunion vidéo
+          <Icon name="video" className="h-5 w-5" /> Réunion vidéo
         </button>
         <button
           type="button"
@@ -88,7 +89,7 @@ export function GroupCallLauncher({
           disabled={pending || selected.length === 0 || total > maxAudio}
           onClick={() => launch("audio")}
         >
-          📞 Réunion audio
+          <Icon name="phone" className="h-5 w-5" /> Réunion audio
         </button>
       </div>
       <p className="text-xs text-stone-500">

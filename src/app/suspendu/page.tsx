@@ -25,13 +25,13 @@ export default async function SuspendedPage() {
     : "Famille suspendue";
 
   return (
-    <SecurityShell title={title} icon="⛔">
+    <SecurityShell title={title} icon="alert">
       <p className="text-sm text-stone-700">
         {account
           ? "L’accès à Family Barry est suspendu pour ce compte."
           : "L’espace de votre famille est momentanément suspendu par le fondateur de Family Barry."}
       </p>
-      <dl className="space-y-1 rounded-xl bg-stone-100 px-3 py-2 text-sm">
+      <dl className="space-y-1 rounded-2xl bg-stone-100 px-3 py-2 text-sm">
         <dt className="text-stone-500">Motif</dt>
         <dd className="font-medium">{account?.reason ?? access.family?.reason}</dd>
         {account?.until && (

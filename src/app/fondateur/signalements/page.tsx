@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { fmtDate, founderErrorMessage, getFounderContext } from "@/lib/founder";
 import { updateReport } from "../actions";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Signalements" };
 
@@ -52,7 +53,7 @@ export default async function FounderReportsPage({ searchParams }: PageProps<"/f
 
   return (
     <div className="space-y-4">
-      <h1 className="page-title">Signalements</h1>
+      <PageHeader title="Signalements" icon="flag" tone="rose" />
       <p className="text-sm text-stone-600">
         Envoyés par les utilisateurs depuis « Profil › Signaler un problème », ou depuis l’écran de suspension.
       </p>
@@ -61,7 +62,7 @@ export default async function FounderReportsPage({ searchParams }: PageProps<"/f
           <Link
             key={f.value}
             href={`/fondateur/signalements?filtre=${f.value}`}
-            className={`rounded-full px-3 py-1 text-sm ${filter === f.value ? "bg-stone-900 text-white" : "bg-white ring-1 ring-stone-200"}`}
+            className={filter === f.value ? "chip-active" : "chip"}
           >
             {f.label}
           </Link>

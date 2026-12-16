@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { STATUS_LABEL, fmtDate, founderErrorMessage, getFounderContext } from "@/lib/founder";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Familles" };
 
@@ -25,7 +26,7 @@ export default async function FounderFamiliesPage({ searchParams }: PageProps<"/
 
   return (
     <div className="space-y-4">
-      <h1 className="page-title">Familles</h1>
+      <PageHeader title="Familles" subtitle="Toutes les familles inscrites sur Family Barry." icon="home" tone="sun" />
       <form className="flex gap-2" role="search">
         <label htmlFor="q" className="sr-only">
           Rechercher

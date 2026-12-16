@@ -8,6 +8,9 @@ import Link from "next/link";
 import { GroupCallLauncher } from "@/components/group-calls/group-call-launcher";
 import { formatDateTime, getTimeZone } from "@/lib/time";
 import { MEETING_LIMITS } from "@/lib/group-calls";
+import { Icon } from "@/components/icons";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Appels" };
 
@@ -84,22 +87,27 @@ export default async function CallsPage() {
   return (
     <div className="space-y-6">
       <AutoRefresh seconds={30} />
-      <h1 className="page-title">Appels</h1>
+      <PageHeader
+        title="Appels et réunions"
+        subtitle="Appels audio et vidéo, réunions familiales jusqu’à plusieurs proches."
+        icon="phone"
+        tone="mint"
+      />
 
       <PushToggle compact />
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">
-          Appeler une personne
-        </h2>
+        <h2 className="section-title mb-2">Appeler une personne</h2>
         {others.length === 0 ? (
-          <p className="card text-stone-500">
-            Invitez d’abord un proche depuis la page Famille pour pouvoir l’appeler.
-          </p>
+          <div className="card">
+            <EmptyState icon="users" title="Personne à appeler" compact>
+              Invitez d’abord un proche depuis la page Famille pour pouvoir l’appeler.
+            </EmptyState>
+          </div>
         ) : (
           <ul className="card divide-y divide-stone-100 p-0 sm:p-0">
             {others.map((m) => (
-              <li key={m.id} className="flex items-center gap-3 px-4 py-3">
+              <li key={m.id} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-stone-50">
                 <Avatar id={m.id} name={m.display_name} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{m.display_name}</p>
@@ -118,7 +126,7 @@ export default async function CallsPage() {
 
       {activeGroup.length > 0 && (
         <section>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Réunions en cours</h2>
+          <h2 className="section-title mb-2">Réunions en cours</h2>
           <ul className="space-y-2">
             {activeGroup.map((c) => {
               const present = [...new Set(c.group_call_attendance.filter((a) => !a.left_at).map((a) => a.user_id))].filter(
@@ -126,7 +134,7 @@ export default async function CallsPage() {
               );
               const host = (c.created_by && names.get(c.created_by)) ?? "Un proche";
               return (
-                <li key={c.id} className="card flex flex-col gap-3 border-emerald-200 bg-emerald-50/60 sm:flex-row sm:items-center">
+                <li key={c.id} className="card flex flex-col gap-3 border-emerald-300/70 bg-emerald-50 sm:flex-row sm:items-center">
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <span className="relative flex h-3 w-3 shrink-0" aria-hidden>
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
@@ -150,7 +158,7 @@ export default async function CallsPage() {
                       </div>
                     </div>
                   </div>
-                  <Link href={`/appels/groupe/${c.id}`} className="btn-primary bg-emerald-600 hover:bg-emerald-700">
+                  <Link href={`/appels/groupe/${c.id}`} className="btn-primary bg-none bg-emerald-600 hover:brightness-110">
                     {present.includes(userId) ? "Revenir dans la réunion" : "Rejoindre"}
                   </Link>
                 </li>
@@ -161,11 +169,13 @@ export default async function CallsPage() {
       )}
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Nouvelle réunion familiale</h2>
+        <h2 className="section-title mb-2">Nouvelle réunion familiale</h2>
         {others.length === 0 ? (
-          <p className="card text-sm text-stone-500">
-            Invitez d’abord des proches depuis la page Famille pour organiser une réunion.
-          </p>
+          <div className="card">
+            <EmptyState icon="video" title="Pas encore de réunion possible" compact>
+              Invitez d’abord des proches depuis la page Famille pour organiser une réunion.
+            </EmptyState>
+          </div>
         ) : (
           <GroupCallLauncher
             members={others.map((m) => ({ id: m.id, display_name: m.display_name }))}
@@ -177,9 +187,7 @@ export default async function CallsPage() {
 
       {(groupCalls ?? []).some((c) => c.status !== "active") && (
         <section>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">
-            Réunions récentes
-          </h2>
+          <h2 className="section-title mb-2">Réunions récentes</h2>
           <ul className="card divide-y divide-stone-100 p-0 sm:p-0">
             {(groupCalls ?? [])
               .filter((c) => c.status !== "active")
@@ -205,9 +213,13 @@ export default async function CallsPage() {
       )}
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Historique</h2>
+        <h2 className="section-title mb-2">Historique</h2>
         {!data?.length ? (
-          <p className="card text-center text-stone-500">Aucun appel pour l’instant.</p>
+          <div className="card">
+            <EmptyState icon="phone" title="Aucun appel pour l’instant">
+              Vos appels passés et reçus s’afficheront ici.
+            </EmptyState>
+          </div>
         ) : (
           <ul className="card divide-y divide-stone-100 p-0 sm:p-0">
             {data.map((call) => {
@@ -223,8 +235,13 @@ export default async function CallsPage() {
                 <li key={call.id} className="flex items-center gap-3 px-4 py-3">
                   <KindAvatar id={peerId} name={peerName} kind={call.kind} />
                   <div className="min-w-0 flex-1">
-                    <p className={`truncate font-medium ${missed ? "text-red-600" : ""}`}>
-                      {outgoing ? "↗" : "↙"} {peerName}
+                    <p className={`flex items-center gap-1 truncate font-medium ${missed ? "text-red-600" : ""}`}>
+                      <Icon
+                        name="arrow"
+                        className={`h-3.5 w-3.5 shrink-0 ${outgoing ? "-rotate-45 text-brand-500" : missed ? "rotate-135" : "rotate-135 text-emerald-600"}`}
+                      />
+                      <span className="sr-only">{outgoing ? "Appel sortant :" : "Appel entrant :"}</span>
+                      {peerName}
                     </p>
                     <p className="text-xs text-stone-500">
                       {formatDateTime(call.created_at, tz)} · {label}
@@ -248,9 +265,9 @@ function KindAvatar({ id, name, kind }: { id: string | null; name: string; kind:
       <Avatar id={id ?? "x"} name={name} />
       <span
         aria-hidden
-        className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] shadow ring-1 ring-stone-200"
+        className="bg-aurora absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full text-white shadow ring-2 ring-white"
       >
-        {kind === "video" ? "📹" : "📞"}
+        <Icon name={kind === "video" ? "video" : "phone"} className="h-3 w-3" strokeWidth={2.2} />
       </span>
     </span>
   );

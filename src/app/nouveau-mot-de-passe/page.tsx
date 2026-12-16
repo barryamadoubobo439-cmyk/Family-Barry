@@ -14,7 +14,7 @@ export default async function NewPasswordPage() {
   if (!data?.claims?.sub) redirect("/connexion");
 
   return (
-    <SecurityShell title="Nouveau mot de passe" icon="🔒">
+    <SecurityShell title="Nouveau mot de passe" icon="lock">
       <ActionForm action={updatePassword} className="space-y-4">
         <div>
           <label htmlFor="password" className="label">

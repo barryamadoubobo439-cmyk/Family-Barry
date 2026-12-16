@@ -620,7 +620,7 @@ export function GroupCallRoom({
   if (phase === "lobby" || phase === "joining") {
     const previewHasVideo = kind === "video" && wantCam && (preview?.getVideoTracks().length ?? 0) > 0;
     return (
-      <div className="fixed inset-0 z-50 flex flex-col bg-stone-950 text-white" data-meeting-phase={phase}>
+      <div className="fb-night fixed inset-0 z-50 flex flex-col bg-stone-950 text-white" data-meeting-phase={phase}>
         <header className="flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-3">
           <Link href="/appels" className="text-sm text-white/70">
             ← Retour
@@ -786,7 +786,7 @@ export function GroupCallRoom({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-stone-950 text-white" data-meeting-phase="joined" data-count={count}>
+    <div className="fb-night fixed inset-0 z-50 flex flex-col bg-stone-950 text-white" data-meeting-phase="joined" data-count={count}>
       {remotes.map((r) => (
         <RemoteAudio key={r.peerId} stream={r.stream} userId={r.userId} onBlocked={onBlocked} />
       ))}

@@ -1,4 +1,4 @@
-import { Logo } from "@/components/logo";
+import { Wordmark } from "@/components/logo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/form";
@@ -12,31 +12,33 @@ export default async function LoginPage({ searchParams }: PageProps<"/connexion"
   const isSignUp = mode === "inscription";
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm">
-        <Link href="/" className="mb-8 flex items-center justify-center gap-2">
-          <Logo className="h-10 w-10" />
-          <span className="text-xl font-bold">Family Barry</span>
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-10">
+      <div aria-hidden className="bg-aurora pointer-events-none absolute -top-28 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full opacity-20 blur-3xl" />
+      <div className="relative w-full max-w-sm">
+        <Link href="/" className="rise mb-6 flex justify-center">
+          <Wordmark size="lg" />
         </Link>
+        <div className="rise mb-5 text-center" style={{ "--i": 1 } as React.CSSProperties}>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-stone-900">
+            {isSignUp ? "Créez votre compte" : "Content de vous revoir"}
+          </h1>
+          <p className="mt-1 text-sm text-stone-500">
+            {isSignUp ? "Quelques secondes suffisent pour rejoindre votre famille." : "Connectez-vous pour retrouver votre famille."}
+          </p>
+        </div>
 
-        <div className="card">
-          <div className="mb-5 grid grid-cols-2 rounded-xl bg-stone-100 p-1 text-sm font-medium">
-            <Link
-              href="/connexion"
-              className={`rounded-lg py-2 text-center ${!isSignUp ? "bg-white shadow-sm" : "text-stone-500"}`}
-            >
+        <div className="card rise p-5 sm:p-6" style={{ "--i": 2 } as React.CSSProperties}>
+          <nav aria-label="Connexion ou inscription" className="segmented mb-5 grid-cols-2">
+            <Link href="/connexion" aria-current={!isSignUp ? "page" : undefined} className="py-2 text-center">
               Connexion
             </Link>
-            <Link
-              href="/connexion?mode=inscription"
-              className={`rounded-lg py-2 text-center ${isSignUp ? "bg-white shadow-sm" : "text-stone-500"}`}
-            >
+            <Link href="/connexion?mode=inscription" aria-current={isSignUp ? "page" : undefined} className="py-2 text-center">
               Inscription
             </Link>
-          </div>
+          </nav>
 
           {erreur && (
-            <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+            <p role="alert" className="mb-4 rounded-2xl bg-red-50 p-3 text-sm text-red-700">
               Le lien n’a pas pu ouvrir votre session (par exemple s’il a été ouvert sur un autre appareil). Votre email est probablement confirmé : connectez-vous ci-dessous.
             </p>
           )}

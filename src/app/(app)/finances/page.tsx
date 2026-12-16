@@ -9,6 +9,11 @@ import { formatDueDate, getTimeZone, nowTimeIn, todayIn } from "@/lib/time";
 import { Avatar } from "@/components/avatar";
 import { Disclosure } from "@/components/disclosure";
 import { addEntry, createContribution, deleteEntry } from "./actions";
+import { Icon } from "@/components/icons";
+import { BarChart } from "@/components/ui/charts";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { lastMonths, monthlyFinance, shortMonth } from "@/lib/stats";
 
 export const metadata: Metadata = { title: "Finances" };
 
@@ -17,15 +22,6 @@ const TYPES = [
   { key: "recettes", label: "Recettes" },
   { key: "depenses", label: "Dépenses" },
 ] as const;
-
-function Stat({ label, value, tone }: { label: string; value: string; tone: string }) {
-  return (
-    <div className="card p-3 text-center sm:p-4">
-      <span className={`block text-base font-bold break-words sm:text-xl ${tone}`}>{value}</span>
-      <span className="text-xs text-stone-600">{label}</span>
-    </div>
-  );
-}
 
 export default async function FinancesPage({ searchParams }: PageProps<"/finances">) {
   const params = await searchParams;
@@ -42,7 +38,17 @@ export default async function FinancesPage({ searchParams }: PageProps<"/finance
   const now = nowTimeIn(tz);
   const names = new Map(members.map((m) => [m.id, m.display_name]));
 
-  const { data: summaryRows } = await supabase.rpc("finance_summary");
+  const months = lastMonths(6, tz);
+  const [{ data: summaryRows }, { data: recent }] = await Promise.all([
+    supabase.rpc("finance_summary"),
+    supabase
+      .from("finance_entries")
+      .select("kind, amount, occurred_on")
+      .eq("family_id", familyId)
+      .gte("occurred_on", `${months[0]}-01`)
+      .limit(5000),
+  ]);
+  const monthly = monthlyFinance((recent ?? []) as { kind: string; amount: number; occurred_on: string }[], months);
   const summary = (summaryRows as { total_income: number; total_expense: number; balance: number }[] | null)?.[0] ?? {
     total_income: 0,
     total_expense: 0,
@@ -53,24 +59,65 @@ export default async function FinancesPage({ searchParams }: PageProps<"/finance
 
   return (
     <div className="space-y-6">
-      <h1 className="page-title">Finances</h1>
+      <PageHeader title="Finances" subtitle="Le budget commun de la famille, en toute transparence." icon="wallet" />
 
-      <section className="card bg-gradient-to-br from-brand-600 to-brand-700 text-white">
-        <p className="text-sm text-white/80">Solde de la famille</p>
-        <p className="mt-1 text-3xl font-extrabold tracking-tight break-words">{money(summary.balance)}</p>
+      <section className="fb-night rise relative overflow-hidden rounded-[2rem] p-5 text-white shadow-[var(--shadow-pop)] sm:p-6" style={{ "--i": 1 } as React.CSSProperties}>
+        <div aria-hidden className="bg-aurora aurora-animated absolute inset-0" />
+        <div aria-hidden className="absolute -top-20 -right-16 h-60 w-60 rounded-full bg-white/15 blur-2xl" />
+        <div className="relative">
+          <p className="text-xs font-semibold tracking-[0.14em] text-white/75 uppercase">Solde de la famille</p>
+          <p className="mt-1 font-display text-4xl font-bold tracking-tight break-words tabular-nums sm:text-5xl">{money(summary.balance)}</p>
+          <div className="mt-5 grid grid-cols-2 gap-2.5">
+            <div className="rounded-2xl bg-white/15 p-3 backdrop-blur">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-white/80">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-400/30">
+                  <Icon name="up" className="h-3 w-3" strokeWidth={2.6} />
+                </span>
+                Recettes
+              </p>
+              <p className="mt-1 font-display text-lg font-bold break-words tabular-nums">{money(summary.total_income)}</p>
+            </div>
+            <div className="rounded-2xl bg-white/15 p-3 backdrop-blur">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-white/80">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-400/30">
+                  <Icon name="down" className="h-3 w-3" strokeWidth={2.6} />
+                </span>
+                Dépenses
+              </p>
+              <p className="mt-1 font-display text-lg font-bold break-words tabular-nums">{money(summary.total_expense)}</p>
+            </div>
+          </div>
+        </div>
       </section>
-      <div className="grid grid-cols-2 gap-3">
-        <Stat label="Total des recettes" value={money(summary.total_income)} tone="text-emerald-700" />
-        <Stat label="Total des dépenses" value={money(summary.total_expense)} tone="text-red-700" />
-      </div>
 
-      <div className="grid grid-cols-2 rounded-xl bg-stone-200/70 p-1 text-sm font-medium">
+      <section className="card rise" style={{ "--i": 2 } as React.CSSProperties} aria-label="Recettes et dépenses des 6 derniers mois">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="section-title flex items-center gap-2.5">
+            <Icon name="chart" className="h-5 w-5 text-brand-600" /> 6 derniers mois
+          </h2>
+          <div className="flex gap-3 text-xs font-semibold text-stone-500">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-brand-500" /> Recettes
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#ff7a45]" /> Dépenses
+            </span>
+          </div>
+        </div>
+        <BarChart
+          money={money}
+          ariaLabel={monthly.map((m) => `${shortMonth(m.month)} : recettes ${money(m.income)}, dépenses ${money(m.expense)}`).join(" ; ")}
+          data={monthly.map((m) => ({ label: shortMonth(m.month), a: m.income, b: m.expense }))}
+        />
+      </section>
+
+      <div className="segmented grid-cols-2">
         {(["operations", "cotisations"] as const).map((v) => (
           <Link
             key={v}
             href={tabLink(v)}
             aria-current={view === v ? "page" : undefined}
-            className={`rounded-lg py-2 text-center ${view === v ? "bg-white shadow-sm" : "text-stone-600"}`}
+            className="py-2 text-center"
           >
             {v === "operations" ? "Opérations" : "Cotisations"}
           </Link>
@@ -165,7 +212,7 @@ async function Operations({
           initiallyOpen={entries.length === 0}
           summary={
             <>
-              <span className="text-brand-700">＋</span> Nouvelle opération
+              Nouvelle opération
             </>
           }
         >
@@ -173,11 +220,13 @@ async function Operations({
             <fieldset className="sm:col-span-2">
               <legend className="label">Type</legend>
               <div className="grid grid-cols-2 gap-2">
-                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-stone-300 px-3 py-2 text-sm font-medium has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-800">
-                  <input type="radio" name="kind" value="income" defaultChecked className="sr-only" />↗ Recette
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border hairline px-3 py-2.5 text-sm font-semibold has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-800">
+                  <input type="radio" name="kind" value="income" defaultChecked className="sr-only" />
+                  <Icon name="up" className="h-4 w-4" /> Recette
                 </label>
-                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-stone-300 px-3 py-2 text-sm font-medium has-[:checked]:border-red-500 has-[:checked]:bg-red-50 has-[:checked]:text-red-800">
-                  <input type="radio" name="kind" value="expense" className="sr-only" />↘ Dépense
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border hairline px-3 py-2.5 text-sm font-semibold has-[:checked]:border-red-500 has-[:checked]:bg-red-50 has-[:checked]:text-red-800">
+                  <input type="radio" name="kind" value="expense" className="sr-only" />
+                  <Icon name="down" className="h-4 w-4" /> Dépense
                 </label>
               </div>
             </fieldset>
@@ -277,9 +326,7 @@ async function Operations({
             <Link
               key={t.key}
               href={filterHref({ type: t.key })}
-              className={`rounded-full px-3 py-1 text-sm font-medium ${
-                type === t.key ? "bg-brand-600 text-white" : "bg-white text-stone-600 ring-1 ring-stone-200"
-              }`}
+              className={type === t.key ? "chip-active" : "chip"}
             >
               {t.label}
             </Link>
@@ -289,8 +336,8 @@ async function Operations({
             <label htmlFor="mois" className="sr-only">
               Mois
             </label>
-            <input id="mois" name="mois" type="month" defaultValue={month} className="input w-auto py-1" />
-            <button className="btn-secondary py-1 text-xs">Filtrer</button>
+            <input id="mois" name="mois" type="month" defaultValue={month} className="input w-auto py-1.5" />
+            <button className="btn-secondary py-1.5 text-xs">Filtrer</button>
             {month && (
               <Link href={filterHref({ mois: "" })} className="text-xs text-stone-500 underline">
                 Tous les mois
@@ -308,9 +355,13 @@ async function Operations({
 
         {entries.length > 0 && <p className="text-xs text-stone-500">Touchez une opération pour voir tous ses détails.</p>}
         {entries.length === 0 ? (
-          <p className="card text-center text-stone-500">Aucune opération.</p>
+          <div className="card">
+            <EmptyState icon="wallet" title="Aucune opération">
+              Les recettes et dépenses enregistrées par les administrateurs apparaîtront ici.
+            </EmptyState>
+          </div>
         ) : (
-          <ul className="card divide-y divide-stone-100 p-0 sm:p-0">
+          <ul className="card divide-y divide-stone-100 overflow-hidden p-0 sm:p-0">
             {entries.map((e) => (
               <li key={e.id} className="flex items-center gap-1 pr-2">
                 <Link
@@ -321,11 +372,11 @@ async function Operations({
                   <span className="relative shrink-0">
                     <span
                       aria-hidden
-                      className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold ${
+                      className={`flex h-11 w-11 items-center justify-center rounded-2xl ${
                         e.kind === "income" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
                       }`}
                     >
-                      {e.kind === "income" ? "↗" : "↘"}
+                      <Icon name={e.kind === "income" ? "up" : "down"} className="h-5 w-5" strokeWidth={2.4} />
                     </span>
                     {e.member_id && names.get(e.member_id) && (
                       <Avatar
@@ -351,9 +402,7 @@ async function Operations({
                     {e.kind === "income" ? "+" : "−"}
                     {money(e.amount)}
                   </span>
-                  <span aria-hidden className="shrink-0 text-stone-300">
-                    ›
-                  </span>
+                  <Icon name="chevron" className="h-4 w-4 shrink-0 text-stone-300" />
                 </Link>
                 {isAdmin && (
                   <form action={deleteEntry}>
@@ -415,7 +464,7 @@ async function Contributions({
           initiallyOpen={!contributions?.length}
           summary={
             <>
-              <span className="text-brand-700">＋</span> Nouvelle cotisation
+              Nouvelle cotisation
             </>
           }
         >
@@ -460,7 +509,11 @@ async function Contributions({
       )}
 
       {!contributions?.length ? (
-        <p className="card text-center text-stone-500">Aucune cotisation.</p>
+        <div className="card">
+          <EmptyState icon="users" title="Aucune cotisation">
+            Créez une cotisation pour suivre qui a déjà participé.
+          </EmptyState>
+        </div>
       ) : (
         <ul className="space-y-3">
           {contributions.map((c) => {
@@ -471,7 +524,7 @@ async function Contributions({
               <li key={c.id}>
                 <Link
                   href={`/finances/cotisations/${c.id}`}
-                  className={`card block hover:border-brand-300 ${c.archived ? "opacity-60" : ""}`}
+                  className={`card card-hover block ${c.archived ? "opacity-60" : ""}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -482,10 +535,10 @@ async function Contributions({
                         {c.archived ? " · clôturée" : ""}
                       </p>
                     </div>
-                    <span className="shrink-0 text-sm font-semibold text-brand-700">{pct} %</span>
+                    <span className="badge shrink-0 bg-brand-100 px-2.5 py-1 text-sm text-brand-700">{pct} %</span>
                   </div>
-                  <div className="mt-3 h-2 rounded-full bg-stone-200" aria-hidden>
-                    <div className="h-2 rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                  <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-stone-100" aria-hidden>
+                    <div className="bg-aurora h-full rounded-full transition-[width] duration-700" style={{ width: `${pct}%` }} />
                   </div>
                   <p className="mt-1 text-xs text-stone-600">
                     {money(got)} collectés sur {money(expected)}

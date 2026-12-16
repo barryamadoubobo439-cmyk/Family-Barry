@@ -9,6 +9,7 @@ import type { FinanceEntryDetail } from "@/lib/finance";
 import { formatMoney } from "@/lib/money";
 import { formatDateTime, formatLongDate, getTimeZone } from "@/lib/time";
 import { deleteEntry } from "../../actions";
+import { Icon } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Détail de l’opération" };
 
@@ -59,8 +60,8 @@ export default async function FinanceEntryPage({ params }: PageProps<"/finances/
 
   return (
     <div className="space-y-5">
-      <Link href="/finances" className="text-sm font-medium text-brand-700 hover:underline">
-        ← Finances
+      <Link href="/finances" className="btn-ghost -ml-2 w-fit text-brand-700">
+        <Icon name="chevron" className="h-4 w-4 rotate-180" /> Finances
       </Link>
 
       <section
@@ -68,15 +69,15 @@ export default async function FinanceEntryPage({ params }: PageProps<"/finances/
       >
         <span
           aria-hidden
-          className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full text-xl font-bold ${
-            income ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
+          className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-md ${
+            income ? "bg-emerald-500" : "bg-red-500"
           }`}
         >
-          {income ? "↗" : "↘"}
+          <Icon name={income ? "up" : "down"} className="h-7 w-7" strokeWidth={2.4} />
         </span>
         <h1 className="mt-2 text-sm font-semibold text-stone-600">{income ? "Recette (dépôt)" : "Dépense (retrait)"}</h1>
         <p
-          className={`mt-1 text-3xl font-extrabold tracking-tight break-words tabular-nums ${
+          className={`mt-1 font-display text-4xl font-extrabold tracking-tight break-words tabular-nums ${
             income ? "text-emerald-700" : "text-red-700"
           }`}
           data-testid="entry-amount"
