@@ -33,6 +33,9 @@ export async function POST(request: Request) {
   if (!assistantEnabled()) return reply({ error: "L'assistant n'est pas encore activé." }, 503);
 
   const ctx = await getFamilyContext();
+  if (ctx.access?.assistant_enabled === false) {
+    return reply({ error: "L'assistant est momentanément désactivé par le fondateur de Family Barry." }, 503);
+  }
   const turns = parseTurns(await request.json().catch(() => null));
   if (!turns) return reply({ error: "Demande invalide." }, 400);
 

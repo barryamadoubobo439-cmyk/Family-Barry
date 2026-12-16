@@ -35,6 +35,7 @@ export const GROUP_ERRORS: Record<string, string> = {
   not_invited: "Vous n’êtes pas invité à cette réunion.",
   not_in_call: "Rejoignez la réunion pour inviter quelqu’un.",
   call_full: "La réunion est complète.",
+  group_calls_disabled: "Les réunions familiales sont momentanément désactivées par le fondateur de Family Barry.",
 };
 
 export function groupErrorMessage(error: { message?: string } | null | undefined, fallback: string) {

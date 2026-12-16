@@ -11,6 +11,17 @@ export type Profile = {
   avatar_path: string | null;
 };
 
+/** État du compte renvoyé par la base (public.my_access_state). */
+export type AccessState = {
+  account: { status: "suspended" | "banned"; reason: string; until: string | null } | null;
+  family: { status: "suspended"; reason: string } | null;
+  is_founder: boolean;
+  strong_session: boolean;
+  announcement: string;
+  assistant_enabled: boolean;
+  pending_transfer: { id: string; from: string; expires_at: string } | null;
+};
+
 export type Family = {
   id: string;
   name: string;
@@ -25,14 +36,33 @@ export const getViewer = cache(async () => {
   const userId = data?.claims?.sub;
   if (!userId) redirect("/connexion");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, display_name, family_id, role, avatar_path")
-    .eq("id", userId)
-    .single<Profile>();
+  const [{ data: profile }, { data: access }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, display_name, family_id, role, avatar_path")
+      .eq("id", userId)
+      .single<Profile>(),
+    supabase.rpc("my_access_state"),
+  ]);
   if (!profile) redirect("/connexion");
+  const state = access as AccessState | null;
 
-  return { supabase, userId, email: (data.claims.email as string | undefined) ?? "", profile };
+  // Compte ou famille suspendu : la base coupe déjà l'accès aux données ; on affiche l'explication.
+  if (state?.account || state?.family) redirect("/suspendu");
+
+  // Compte fondateur protégé par la double authentification : sans le code du jour, pas d'accès.
+  if (state?.is_founder && !state.strong_session) {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") redirect("/verification");
+  }
+
+  return {
+    supabase,
+    userId,
+    email: (data.claims.email as string | undefined) ?? "",
+    profile,
+    access: state,
+  };
 });
 
 /** Comme getViewer, mais exige une famille. Redirige vers /bienvenue sinon. */

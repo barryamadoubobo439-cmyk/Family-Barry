@@ -2,7 +2,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-/** Lien de confirmation reçu par email (inscription). */
+/** Lien reçu par email : confirmation d'inscription ou réinitialisation du mot de passe. */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const tokenHash = searchParams.get("token_hash");
@@ -17,9 +17,12 @@ export async function GET(request: NextRequest) {
     ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
   }
 
+  // Lien « mot de passe oublié » : type=recovery, ou cookie posé par la demande sur ce navigateur.
+  const recovery = type === "recovery" || request.cookies.get("fb_recovery")?.value === "1";
+
   const target = request.nextUrl.clone();
   target.search = "";
-  target.pathname = ok ? "/accueil" : "/connexion";
+  target.pathname = ok ? (recovery ? "/nouveau-mot-de-passe" : "/accueil") : "/connexion";
   if (!ok) target.searchParams.set("erreur", "lien");
   return NextResponse.redirect(target);
 }

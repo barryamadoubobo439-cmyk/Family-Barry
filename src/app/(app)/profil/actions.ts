@@ -28,3 +28,25 @@ export async function removeAvatar(): Promise<{ ok?: true; error?: string }> {
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+const REPORT_CATEGORIES = ["abus", "fraude", "bug", "compte", "invitation", "autre"];
+
+/** « Signaler un problème » : transmis au fondateur de Family Barry. */
+export async function submitReport(
+  _: { error?: string; ok?: string } | undefined,
+  formData: FormData,
+): Promise<{ error?: string; ok?: string }> {
+  const category = String(formData.get("category") ?? "");
+  const message = String(formData.get("message") ?? "").trim();
+  const target = String(formData.get("target") ?? "");
+  if (!REPORT_CATEGORIES.includes(category)) return { error: "Choisissez le type de problème." };
+  if (message.length < 5) return { error: "Décrivez le problème en quelques mots." };
+  const { supabase } = await getFamilyContext();
+  const { error } = await supabase.rpc("submit_report", {
+    p_category: category,
+    p_message: message.slice(0, 2000),
+    p_target: /^[0-9a-f-]{36}$/.test(target) ? target : null,
+  });
+  if (error) return { error: error.message.includes("Trop") ? error.message : "Envoi impossible. Réessayez plus tard." };
+  return { ok: "Merci, votre signalement a été transmis au fondateur de Family Barry." };
+}

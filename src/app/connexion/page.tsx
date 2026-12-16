@@ -82,6 +82,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/connexion"
               <SubmitButton className="btn-primary w-full" pendingText="Connexion…">
                 Se connecter
               </SubmitButton>
+              <p className="text-center text-sm">
+                <Link href="/mot-de-passe-oublie" className="text-brand-700 underline underline-offset-2">
+                  Mot de passe oublié ?
+                </Link>
+              </p>
             </ActionForm>
           )}
         </div>

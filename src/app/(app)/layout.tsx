@@ -13,7 +13,8 @@ import { AssistantLauncher } from "@/components/assistant/assistant";
 import { assistantEnabled } from "@/lib/assistant/engine";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const { family, profile, members, userId } = await getFamilyContext();
+  const { family, profile, members, userId, access } = await getFamilyContext();
+  const assistantOn = assistantEnabled() && access?.assistant_enabled !== false;
 
   return (
     <AvatarProvider members={members}>
@@ -28,7 +29,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <Logo className="h-8 w-8" />
           <span className="truncate font-bold">{family.name}</span>
         </Link>
-        <SideNav isAdmin={profile.role === "admin"} />
+        <SideNav isAdmin={profile.role === "admin"} isFounder={Boolean(access?.is_founder)} />
         <div className="mt-4">
           <InstallAppButton variant="nav" />
         </div>
@@ -51,10 +52,25 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </Link>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28 md:px-8 md:pb-10">{children}</main>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28 md:px-8 md:pb-10">
+        {access?.announcement && (
+          <p role="status" className="mb-4 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
+            📢 {access.announcement}
+          </p>
+        )}
+        {access?.pending_transfer && (
+          <Link
+            href="/transfert-fondateur"
+            className="mb-4 block rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            👑 {access.pending_transfer.from} vous propose de devenir fondateur de Family Barry. Ouvrir la demande →
+          </Link>
+        )}
+        {children}
+      </main>
 
       <BottomNav />
-      {assistantEnabled() && (
+      {assistantOn && (
         <AssistantLauncher
           isAdmin={profile.role === "admin"}
           members={members.map((m) => ({ id: m.id, display_name: m.display_name }))}

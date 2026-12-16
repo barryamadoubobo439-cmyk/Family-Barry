@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ADMIN_LINK, MORE_LINKS } from "@/lib/nav-links";
+import { ADMIN_LINK, FOUNDER_LINK, MORE_LINKS } from "@/lib/nav-links";
 import { getFamilyContext } from "@/lib/data";
 import { InstallAppButton } from "@/components/install-app";
 
 export const metadata: Metadata = { title: "Plus" };
 
 export default async function MorePage() {
-  const { profile } = await getFamilyContext();
-  const MORE = profile.role === "admin" ? [...MORE_LINKS, ADMIN_LINK] : MORE_LINKS;
+  const { profile, access } = await getFamilyContext();
+  const MORE = [
+    ...MORE_LINKS,
+    ...(profile.role === "admin" ? [ADMIN_LINK] : []),
+    ...(access?.is_founder ? [FOUNDER_LINK] : []),
+  ];
   return (
     <div className="space-y-6">
       <h1 className="page-title">Plus</h1>

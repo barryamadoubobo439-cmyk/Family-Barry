@@ -8,11 +8,12 @@ import { UpdateSettings } from "@/components/app-update";
 import { getFamilyContext } from "@/lib/data";
 import { updateDisplayName } from "@/lib/family-actions";
 import { signOut } from "@/app/connexion/actions";
+import { submitReport } from "./actions";
 
 export const metadata: Metadata = { title: "Mon profil" };
 
 export default async function ProfilePage() {
-  const { profile, email, familyId } = await getFamilyContext();
+  const { profile, email, familyId, members } = await getFamilyContext();
 
   return (
     <div className="space-y-6">
@@ -67,6 +68,52 @@ export default async function ProfilePage() {
           Mises à jour de l’application
         </h2>
         <UpdateSettings />
+      </section>
+
+      <section className="card" aria-labelledby="signaler-titre">
+        <h2 id="signaler-titre" className="mb-1 font-semibold">
+          🚩 Signaler un problème
+        </h2>
+        <p className="mb-3 text-sm text-stone-600">
+          Abus, fraude, souci d’invitation ou de compte, bug : votre message est transmis directement au fondateur de
+          Family Barry.
+        </p>
+        <ActionForm action={submitReport} className="space-y-2">
+          <label htmlFor="category" className="label">
+            Type de problème
+          </label>
+          <select id="category" name="category" required className="input" defaultValue="">
+            <option value="" disabled>
+              Choisir…
+            </option>
+            <option value="bug">Problème technique</option>
+            <option value="compte">Mon compte</option>
+            <option value="invitation">Invitation / rejoindre une famille</option>
+            <option value="abus">Comportement abusif</option>
+            <option value="fraude">Fraude</option>
+            <option value="autre">Autre</option>
+          </select>
+          <label htmlFor="target" className="label">
+            Personne concernée (facultatif)
+          </label>
+          <select id="target" name="target" className="input" defaultValue="">
+            <option value="">Personne en particulier</option>
+            {members
+              .filter((m) => m.id !== profile.id)
+              .map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.display_name}
+                </option>
+              ))}
+          </select>
+          <label htmlFor="report-message" className="label">
+            Message
+          </label>
+          <textarea id="report-message" name="message" required minLength={5} maxLength={2000} rows={3} className="input" />
+          <SubmitButton className="btn-secondary w-full" pendingText="Envoi…">
+            Envoyer au fondateur
+          </SubmitButton>
+        </ActionForm>
       </section>
 
       <form action={signOut}>

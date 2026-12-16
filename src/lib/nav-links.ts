@@ -14,5 +14,8 @@ export const MORE_LINKS = [
   { href: "/profil", label: "Profil et paramètres", icon: "👤" },
 ] as const;
 
+/** Visible uniquement par le fondateur de la plateforme (vérifié aussi par la base). */
+export const FOUNDER_LINK = { href: "/fondateur", label: "Espace fondateur", icon: "👑" } as const;
+
 /** Visible uniquement par les administrateurs de la famille. */
 export const ADMIN_LINK = { href: "/administration", label: "Administration", icon: "⚙️" } as const;

@@ -2,14 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ADMIN_LINK, MAIN_LINKS as MAIN, MORE_LINKS as MORE } from "@/lib/nav-links";
+import { ADMIN_LINK, FOUNDER_LINK, MAIN_LINKS as MAIN, MORE_LINKS as MORE } from "@/lib/nav-links";
 
 
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-export function SideNav({ isAdmin = false }: { isAdmin?: boolean }) {
+export function SideNav({ isAdmin = false, isFounder = false }: { isAdmin?: boolean; isFounder?: boolean }) {
   const pathname = usePathname();
-  const links = [...MAIN, ...MORE.filter((l) => l.href !== "/profil"), ...(isAdmin ? [ADMIN_LINK] : [])];
+  const links = [
+    ...MAIN,
+    ...MORE.filter((l) => l.href !== "/profil"),
+    ...(isAdmin ? [ADMIN_LINK] : []),
+    ...(isFounder ? [FOUNDER_LINK] : []),
+  ];
   return (
     <nav aria-label="Navigation principale" className="flex flex-col gap-1">
       {links.map((link) => {

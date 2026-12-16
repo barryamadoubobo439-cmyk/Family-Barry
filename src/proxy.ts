@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
-const PUBLIC_PATHS = ["/", "/connexion", "/auth/confirm"];
+const PUBLIC_PATHS = ["/", "/connexion", "/auth/confirm", "/mot-de-passe-oublie"];
 
 /**
  * Rafraîchit la session Supabase à chaque navigation et
