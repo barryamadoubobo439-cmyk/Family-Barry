@@ -17,6 +17,8 @@ export type AccessState = {
   family: { status: "suspended"; reason: string } | null;
   is_founder: boolean;
   strong_session: boolean;
+  /** Le compte a au moins un appareil de double authentification validé. */
+  mfa_enabled?: boolean;
   announcement: string;
   assistant_enabled: boolean;
   pending_transfer: { id: string; from: string; expires_at: string } | null;
@@ -50,11 +52,9 @@ export const getViewer = cache(async () => {
   // Compte ou famille suspendu : la base coupe déjà l'accès aux données ; on affiche l'explication.
   if (state?.account || state?.family) redirect("/suspendu");
 
-  // Compte fondateur protégé par la double authentification : sans le code du jour, pas d'accès.
-  if (state?.is_founder && !state.strong_session) {
-    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") redirect("/verification");
-  }
+  // Compte protégé par la double authentification (fondateur ou non) : sans le code, pas d'accès.
+  // La base l'impose aussi : sans session vérifiée, aucune donnée familiale n'est lisible.
+  if (state?.mfa_enabled && !state.strong_session) redirect("/verification");
 
   return {
     supabase,

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { SecurityShell } from "@/components/security/shell";
@@ -31,6 +32,14 @@ export default async function NewPasswordPage() {
           Enregistrer
         </SubmitButton>
       </ActionForm>
+      <p className="text-xs text-stone-500">
+        Compte protégé par la double authentification ? Le serveur exige d’abord le code de votre application ou un code
+        de secours :{" "}
+        <Link href="/verification" className="font-medium text-brand-700 underline">
+          page Vérification
+        </Link>
+        .
+      </p>
     </SecurityShell>
   );
 }

@@ -21,6 +21,10 @@ const FOUNDER_ERRORS: Record<string, string> = {
   not_pending: "Cette proposition n’est plus valable.",
   stale_transfer: "Cette proposition n’est plus valable.",
   bad_value: "Valeur invalide.",
+  security_cooldown:
+    "Délai de sécurité en cours (72 h après un nouvel appareil, une récupération ou un verrouillage) : cette action sensible est gelée jusqu’à sa fin.",
+  last_factor: "Gardez au moins un appareil de double authentification.",
+  mfa_not_enabled: "Activez d’abord la double authentification.",
 };
 
 export function founderErrorMessage(error: { message?: string } | null | undefined) {

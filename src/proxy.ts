@@ -51,6 +51,8 @@ export async function proxy(request: NextRequest) {
   if (pathname === "/api/version") return response;
   // Refus depuis l'écran d'appel Android : protégé par le jeton de refus de l'appel.
   if (pathname === "/api/native/decline") return response;
+  // Alertes de sécurité envoyées par la base : protégées par leur propre secret (SECURITY_ALERT_SECRET).
+  if (pathname === "/api/security/alert") return response;
   if (!isLoggedIn && pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Non connecté" }, { status: 401 });
   }

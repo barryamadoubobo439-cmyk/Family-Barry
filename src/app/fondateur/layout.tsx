@@ -5,6 +5,7 @@ import { Logo } from "@/components/logo";
 import { MfaEnroll } from "@/components/security/mfa";
 import { FounderNav } from "@/components/founder/founder-nav";
 import { getFounderContext } from "@/lib/founder";
+import { getSecurityStatus } from "@/lib/security";
 
 export const metadata: Metadata = { title: { default: "Espace fondateur", template: "%s · Fondateur" } };
 
@@ -46,16 +47,29 @@ export default async function FounderLayout({ children }: { children: ReactNode 
     );
   }
 
-  const { count: openReports } = await supabase
-    .from("reports")
-    .select("id", { count: "exact", head: true })
-    .in("status", ["open", "in_progress"]);
+  const [{ count: openReports }, security] = await Promise.all([
+    supabase.from("reports").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress"]),
+    getSecurityStatus(supabase),
+  ]);
+  const warnings = [
+    security?.cooldown_until && "un délai de sécurité est en cours",
+    security && security.factors < 2 && "un seul appareil de double authentification est lié",
+    security && security.codes_left === 0 && "aucun code de secours n’a été créé",
+  ].filter(Boolean);
 
   return (
     <div className="min-h-screen bg-stone-50">
       {header}
       <div className="mx-auto max-w-5xl space-y-5 px-4 pt-4 pb-16">
         <FounderNav openReports={openReports ?? 0} />
+        {warnings.length > 0 && (
+          <Link
+            href="/fondateur/securite"
+            className="block rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+          >
+            ⚠️ Sécurité : {warnings.join(", ")}. <span className="font-medium underline">Vérifier</span>
+          </Link>
+        )}
         <main>{children}</main>
       </div>
     </div>

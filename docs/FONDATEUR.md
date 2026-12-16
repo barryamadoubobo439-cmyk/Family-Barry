@@ -31,15 +31,38 @@ erreurs techniques), paramètres (inscriptions, création de familles, réunions
 Microsoft Authenticator, 2FAS…). Ensuite, **chaque connexion du compte fondateur** demande le code à 6 chiffres
 (page `/verification`).
 
-## Récupération du compte
+## Récupération du compte (indépendante de tout téléphone)
 
-1. **Mot de passe oublié** : écran de connexion › « Mot de passe oublié ? ». Un lien est envoyé à l'adresse du
-   compte ; il faut l'ouvrir sur le même téléphone. Protégez cette boîte email par sa propre double authentification.
-2. **Téléphone perdu** : utilisez le second appareil lié (Espace fondateur › Sécurité › Ajouter un appareil). Il est
-   fortement recommandé d'en lier deux.
-3. **Dernier recours** : le propriétaire du projet Supabase se connecte à supabase.com, ouvre
-   Authentication › Users › le compte du fondateur, puis supprime le facteur MFA perdu. Il pourra en lier un nouveau
-   à la connexion suivante. Il n'existe aucun autre accès caché.
+Le statut de fondateur est attaché au **compte** (table `platform_founder`), jamais à un appareil. Les pouvoirs
+exigent seulement une session vérifiée (aal2) obtenue avec **n'importe lequel** des moyens ci-dessous.
+Page : Espace fondateur › Sécurité (`/fondateur/securite`) ; pour les autres comptes : Profil › Sécurité (`/securite`).
+
+1. **Plusieurs appareils équivalents** : téléphone, second téléphone/tablette, ordinateur (KeePassXC, Bitwarden,
+   1Password) — tous liés comme applications TOTP. Aucun n'est « principal ».
+2. **Codes de secours** : 10 codes à usage unique (`XXXXX-XXXXX`, 31¹⁰ combinaisons), stockés uniquement sous forme
+   d'empreinte bcrypt (`public.recovery_codes`, illisible même par leur propriétaire). Affichés une seule fois :
+   télécharger, imprimer, ranger hors du téléphone.
+3. **Perte de tous les appareils** : connexion par mot de passe (ou « Mot de passe oublié ? ») puis page
+   Vérification › « Utiliser un code de secours ». La base retire tous les anciens appareils, ferme les autres
+   connexions, annule tout transfert en attente et ouvre un délai de sécurité de 72 h. 5 codes erronés bloquent la
+   récupération 1 heure.
+4. **Dernier recours (plus aucun code)** : uniquement depuis la console Supabase (SQL Editor) du propriétaire du
+   projet : `select private.emergency_reset_mfa('adresse@email');`. Aucune page ni API ne peut l'appeler. Protégez
+   donc le compte Supabase et le compte GitHub par leur propre double authentification.
+
+### Protections contre une prise de contrôle
+
+- **Délai de sécurité de 72 h** après l'ajout d'un appareil supplémentaire, une récupération, un verrouillage ou une
+  réinitialisation d'urgence : les appareils plus anciens ne peuvent pas être retirés, les codes ne peuvent pas être
+  remplacés, le statut de fondateur ne peut être ni transféré ni utilisé pour supprimer des comptes
+  (`security_cooldown`). Le dernier appareil ne peut jamais être retiré (`last_factor`). Ces règles sont des
+  déclencheurs sur `auth.mfa_factors`, pas de simples boutons masqués.
+- **Alertes** : chaque événement est inscrit au journal (`security.*`) et envoyé en notification à tous les appareils
+  du compte (route `/api/security/alert`, secret partagé coffre Supabase `security_alert_secret` ↔ variable Vercel
+  `SECURITY_ALERT_SECRET`).
+- **« Ce n'était pas moi »** : ferme toutes les autres connexions et gèle les actions sensibles 72 h.
+- **Double authentification imposée par la base** : dès qu'un compte a un appareil validé, `my_family_id` ne
+  renvoie rien sans session aal2 : aucune donnée familiale n'est lisible avec le seul mot de passe.
 
 ## Transfert du statut de fondateur
 

@@ -192,3 +192,36 @@ function topicOf(tag?: string) {
   const t = tag.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
   return t || undefined;
 }
+
+/**
+ * Envoi à une liste d'appareils déjà connue (alertes de sécurité : la base fournit elle-même les
+ * appareils du compte concerné, sans session utilisateur). Ne lève jamais d'erreur.
+ */
+export async function sendPushToTargets(
+  targets: { web?: Target[]; native?: { id: string; token: string }[] },
+  payload: PushPayload,
+): Promise<number> {
+  let sent = 0;
+  try {
+    if (configure()) {
+      const results = await Promise.allSettled(
+        (targets.web ?? []).map((sub) =>
+          webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+            JSON.stringify(payload),
+            { TTL: 86400, urgency: "high", topic: topicOf(payload.tag) },
+          ),
+        ),
+      );
+      sent += results.filter((r) => r.status === "fulfilled").length;
+    }
+    if (fcmEnabled()) {
+      const msg = nativeData(payload);
+      const results = await Promise.all((targets.native ?? []).map((t) => sendFcm(t.token, msg, 86400)));
+      sent += results.filter((r) => r.ok).length;
+    }
+  } catch (error) {
+    console.error("push: alerte de sécurité non envoyée", (error as Error).message);
+  }
+  return sent;
+}

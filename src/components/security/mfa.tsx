@@ -216,8 +216,12 @@ export function MfaEnroll({ onDone, defaultName = "Mon téléphone" }: { onDone?
   );
 }
 
-/** Liste des appareils liés, avec suppression (exige une session déjà vérifiée). */
-export function MfaFactors() {
+/**
+ * Liste des appareils liés, avec suppression (exige une session déjà vérifiée).
+ * `lockedBefore` : pendant un délai de sécurité, les appareils plus anciens que son début ne peuvent pas
+ * être retirés (la base le refuse aussi) — un intrus qui ajoute son appareil ne peut pas chasser le vôtre.
+ */
+export function MfaFactors({ lockedBefore, lockedUntil }: { lockedBefore?: string | null; lockedUntil?: string | null } = {}) {
   const router = useRouter();
   const [factors, setFactors] = useState<Factor[] | null>(null);
   const [error, setError] = useState("");
@@ -239,8 +243,9 @@ export function MfaFactors() {
       return;
     }
     if (!window.confirm(`Retirer « ${f.friendly_name ?? "cet appareil"} » ?`)) return;
+    setError("");
     const { error: err } = await getBrowserClient().auth.mfa.unenroll({ factorId: f.id });
-    if (err) setError("Suppression refusée. Revalidez votre code puis réessayez.");
+    if (err) setError("Suppression refusée (délai de sécurité, dernier appareil ou code à revalider).");
     await load();
     router.refresh();
   }
@@ -249,17 +254,29 @@ export function MfaFactors() {
   return (
     <div className="space-y-3">
       <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
-        {factors.map((f) => (
-          <li key={f.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-            <span className="min-w-0">
-              <span className="block truncate font-medium">🔐 {f.friendly_name || "Application d’authentification"}</span>
-              <span className="text-xs text-stone-500">Ajouté le {new Date(f.created_at).toLocaleDateString("fr-FR")}</span>
-            </span>
-            <button type="button" className="text-xs font-medium text-red-700" onClick={() => remove(f)}>
-              Retirer
-            </button>
-          </li>
-        ))}
+        {factors.map((f) => {
+          const frozen = Boolean(lockedBefore && new Date(f.created_at) < new Date(lockedBefore));
+          return (
+            <li key={f.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+              <span className="min-w-0">
+                <span className="block truncate font-medium">🔐 {f.friendly_name || "Application d’authentification"}</span>
+                <span className="text-xs text-stone-500">Ajouté le {new Date(f.created_at).toLocaleDateString("fr-FR")}</span>
+              </span>
+              {factors.length <= 1 ? (
+                <span className="shrink-0 text-xs text-stone-400">Dernier appareil</span>
+              ) : frozen ? (
+                <span className="shrink-0 text-right text-xs text-stone-400">
+                  Protégé jusqu’au{" "}
+                  {lockedUntil ? new Date(lockedUntil).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—"}
+                </span>
+              ) : (
+                <button type="button" className="shrink-0 text-xs font-medium text-red-700" onClick={() => remove(f)}>
+                  Retirer
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {factors.length < 2 && (
         <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">

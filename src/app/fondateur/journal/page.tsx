@@ -35,6 +35,13 @@ const ACTIONS: Record<string, string> = {
   "founder.transfer_started": "Transfert du statut de fondateur proposé",
   "founder.transfer_cancelled": "Transfert annulé",
   "founder.transfer_accepted": "Transfert accepté",
+  "security.factor_added": "Sécurité : appareil ajouté",
+  "security.factor_removed": "Sécurité : appareil retiré",
+  "security.recovery_codes_generated": "Sécurité : codes de secours créés",
+  "security.recovery_code_used": "Sécurité : code de secours utilisé",
+  "security.recovery_locked": "Sécurité : récupération bloquée (5 erreurs)",
+  "security.lockdown": "Sécurité : compte verrouillé",
+  "security.emergency_reset": "Sécurité : réinitialisation d’urgence",
 };
 
 function detail(a: Audit) {

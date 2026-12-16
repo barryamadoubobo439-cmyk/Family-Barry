@@ -112,7 +112,7 @@ export async function updatePassword(_: ActionState, formData: FormData): Promis
   if (error) {
     const m = error.message.toLowerCase();
     if (m.includes("aal2") || m.includes("mfa")) {
-      return { error: "Validez d’abord le code de double authentification (page Vérification), puis recommencez." };
+      return { error: "Validez d’abord le code de double authentification (page Vérification) ou un code de secours, puis recommencez." };
     }
     if (m.includes("same") || m.includes("different")) return { error: "Choisissez un mot de passe différent de l’ancien." };
     if (m.includes("weak") || m.includes("password")) return { error: "Mot de passe trop faible : mélangez lettres et chiffres." };

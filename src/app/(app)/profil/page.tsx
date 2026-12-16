@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AvatarEditor } from "@/components/avatar-editor";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { PushToggle } from "@/components/push-toggle";
@@ -68,6 +69,18 @@ export default async function ProfilePage() {
           Mises à jour de l’application
         </h2>
         <UpdateSettings />
+      </section>
+
+      <section className="card space-y-2" aria-labelledby="securite-titre">
+        <h2 id="securite-titre" className="font-semibold">
+          🔐 Sécurité du compte
+        </h2>
+        <p className="text-sm text-stone-600">
+          Double authentification, appareils de confiance, codes de secours en cas de perte du téléphone.
+        </p>
+        <Link href="/securite" className="btn-secondary inline-block">
+          Gérer la sécurité
+        </Link>
       </section>
 
       <section className="card" aria-labelledby="signaler-titre">

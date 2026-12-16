@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { ConfirmButton } from "@/components/confirm-button";
-import { MfaFactors } from "@/components/security/mfa";
+import { SecurityCenter } from "@/components/security/center";
 import { fmtDate, getFounderContext } from "@/lib/founder";
+import { getSecurityStatus } from "@/lib/security";
 import { cancelTransfer, startTransfer } from "../actions";
 
 export const metadata: Metadata = { title: "Sécurité" };
 
 type Transfer = { id: string; to_user: string; status: string; created_at: string; expires_at: string };
 
-export default async function FounderSecurityPage() {
+export default async function FounderSecurityPage({ searchParams }: PageProps<"/fondateur/securite">) {
   const { supabase, email, userId } = await getFounderContext();
+  const recovered = (await searchParams).recupere === "1";
+  const status = await getSecurityStatus(supabase);
   const { data: pending } = await supabase
     .from("founder_transfers")
     .select("id, to_user, status, created_at, expires_at")
@@ -27,31 +30,12 @@ export default async function FounderSecurityPage() {
     <div className="space-y-4">
       <h1 className="page-title">Sécurité du compte fondateur</h1>
 
-      <section className="card space-y-3">
-        <h2 className="font-semibold">🔐 Double authentification</h2>
-        <p className="text-sm text-stone-600">
-          À chaque connexion de <strong>{email}</strong>, un code à 6 chiffres est demandé en plus du mot de passe. Sans ce
-          code, la base de données refuse toutes les actions du fondateur.
-        </p>
-        <MfaFactors />
-      </section>
-
-      <section className="card space-y-2">
-        <h2 className="font-semibold">🛟 Récupération du compte</h2>
-        <ol className="list-decimal space-y-1 pl-5 text-sm text-stone-700">
-          <li>
-            <strong>Mot de passe oublié</strong> : sur l’écran de connexion, « Mot de passe oublié ? » envoie un lien à {email}.
-            Protégez cette boîte Gmail par sa propre validation en deux étapes.
-          </li>
-          <li>
-            <strong>Téléphone perdu</strong> : utilisez l’appareil de secours lié ci-dessus (d’où l’importance d’en avoir deux).
-          </li>
-          <li>
-            <strong>Dernier recours</strong> : le propriétaire du projet Supabase (votre compte) peut retirer l’appareil perdu
-            depuis le tableau de bord Supabase (Authentication › Users › votre compte). Il n’existe aucun autre accès caché.
-          </li>
-        </ol>
-      </section>
+      <p className="text-sm text-stone-600">
+        Votre statut de fondateur est lié à votre <strong>compte</strong> ({email}), jamais à un appareil : perdre ou
+        changer de téléphone ne le modifie pas. La base de données exige seulement, pour chaque action de fondateur, une
+        connexion vérifiée par l’un de vos appareils ou par un code de secours.
+      </p>
+      {status && <SecurityCenter status={status} email={email} isFounder recovered={recovered} />}
 
       <section className="card space-y-3">
         <h2 className="font-semibold">👑 Transférer le statut de fondateur</h2>
@@ -60,6 +44,12 @@ export default async function FounderSecurityPage() {
           l’accepte sous 72 h depuis son propre compte, protégé par sa double authentification. Vous redevenez alors un
           utilisateur ordinaire (votre famille et vos données ne changent pas).
         </p>
+        {status?.cooldown_until && !transfer && (
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Transfert impossible pendant le délai de sécurité (jusqu’au {fmtDate(status.cooldown_until)}) : personne ne
+            peut s’emparer du statut juste après un changement d’appareil ou une récupération.
+          </p>
+        )}
         {transfer ? (
           <div className="space-y-2">
             <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
