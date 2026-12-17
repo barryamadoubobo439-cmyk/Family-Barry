@@ -7,12 +7,18 @@ L'espace privé de la famille : **appels audio et vidéo**, **messages écrits e
 - Chaque famille ne voit que ses propres données (Row Level Security de Supabase).
 - Interface en français, heures affichées dans le fuseau horaire de chaque appareil.
 
+## Documentation complète
+
+Le dossier [`DOCUMENTATION/`](DOCUMENTATION/) décrit tout le projet : architecture, installation, déploiement,
+base de données, sécurité, Android, services, sauvegarde/restauration, état du projet et
+[contexte de reprise pour Claude Code](DOCUMENTATION/CONTEXTE_CLAUDE.md).
+
 ## Fonctionnalités
 
 | Page | Ce qu'on peut faire |
 |---|---|
 | Accueil | Résumé : solde, tâches à faire, articles à acheter, prochains événements, derniers messages |
-| Appels | Appel audio ou vidéo à un membre : sonnerie, décrocher/refuser, micro, caméra, retourner la caméra, historique. **Appels de groupe** : audio jusqu'à 50 personnes, vidéo de 2 à 4 personnes, invitation qui sonne chez chacun, rejoindre un appel en cours |
+| Appels | Appel audio ou vidéo à un membre : sonnerie, décrocher/refuser, micro, caméra, retourner la caméra, historique. **Réunions familiales** : audio jusqu'à 12 personnes, vidéo jusqu'à 6, invitation qui sonne chez chacun, rejoindre un appel en cours |
 | Administration | (administrateurs) Réunions du mois, minutes, état du relais TURN et vérifications de configuration |
 | Assistant IA | Bouton 🎤 **Assistant** sur toutes les pages : on parle en français (ou on écrit). Tous les membres posent leurs questions sur les finances (qui n'a pas payé, total des dépenses du mois, solde…). Les administrateurs dictent recettes, dépenses et paiements de cotisation : l'assistant prépare un récapitulatif modifiable, **rien n'est enregistré sans « Confirmer »**. Claude Haiku 5.5, désactivé tant que `ANTHROPIC_API_KEY` est absente |
 | Messages | Fil familial : messages écrits **et vocaux** (jusqu'à 5 min), mis à jour automatiquement |
