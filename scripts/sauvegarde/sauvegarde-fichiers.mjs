@@ -3,7 +3,7 @@
 //
 // Usage (depuis la racine du dépôt, après « npm ci ») :
 //   NEXT_PUBLIC_SUPABASE_URL=https://aarydttyaqyctwxrrsoj.supabase.co \
-//   SUPABASE_SECRET_KEY=sb_secret_... \
+//   SUPABASE_SECRET_KEY="<clé secrète Supabase>" \
 //   node scripts/sauvegarde/sauvegarde-fichiers.mjs [dossier_de_sortie]
 //
 // - SUPABASE_SECRET_KEY : tableau de bord Supabase > Project Settings > API Keys > Secret keys.
