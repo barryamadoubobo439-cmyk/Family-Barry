@@ -80,7 +80,7 @@ Deux copies minimum, chiffrées, hors du dépôt : par exemple une clé USB chif
    (si la sauvegarde a été faite avec la méthode pg_dump, appliquer d'abord les migrations du dépôt puis seulement
    `data.sql`). Voir le guide Supabase « Backup and Restore using the CLI ».
 3. Recréer à la main : extensions (`pgcrypto`, `pg_net`, `supabase_vault`), secret Vault `security_alert_secret`,
-   espaces Storage s'ils manquent (`voice-messages` 10 Mo, `message-photos` 8 Mo, `avatars` 2 Mo, privés — voir
+   espaces Storage s'ils manquent (`voice-messages` 10 Mo, `message-photos` 8 Mo, `message-files` 20 Mo, `avatars` 2 Mo, privés — voir
    `DATABASE.md`), Authentication (URL, e-mail, MFA TOTP), Realtime.
 4. Restaurer les fichiers : téléverser le dossier de sauvegarde dans les mêmes espaces et chemins (script inverse à
    écrire à ce moment-là avec `supabase.storage.from(bucket).upload(path, file)` et la clé secrète).

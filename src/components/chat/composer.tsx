@@ -2,8 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BARS, preparePhoto, toPeaks, type PreparedPhoto } from "./media";
-import { CameraIcon, CloseIcon, GalleryIcon, MicIcon, PlusIcon, SendIcon, TrashIcon } from "./icons";
+import { BARS, MAX_FILE_BYTES, MAX_FILES, fmtSize, preparePhoto, toPeaks, type PreparedPhoto } from "./media";
+import { CameraIcon, CloseIcon, FileIcon, GalleryIcon, MicIcon, PlusIcon, SendIcon, TrashIcon } from "./icons";
 import { fmtDuration } from "./voice-message";
 
 const MAX_SECONDS = 300;
@@ -23,12 +23,16 @@ type Props = {
   onSendText: (text: string) => void;
   onSendVoice: (voice: VoiceDraft) => void;
   onSendPhotos: (photos: PreparedPhoto[], caption: string) => void;
+  onSendFiles: (files: File[], caption: string) => void;
   onTyping: () => void;
   onError: (message: string) => void;
   onFocus?: () => void;
 };
 
-export function Composer({ draftKey, onSendText, onSendVoice, onSendPhotos, onTyping, onError, onFocus }: Props) {
+// Les navigateurs récents ajustent eux-mêmes la hauteur du champ (aucun calcul à chaque lettre).
+const AUTO_HEIGHT = typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content");
+
+export function Composer({ draftKey, onSendText, onSendVoice, onSendPhotos, onSendFiles, onTyping, onError, onFocus }: Props) {
   const [text, setText] = useState("");
   const [menu, setMenu] = useState(false);
   const [photos, setPhotos] = useState<PreparedPhoto[]>([]);
@@ -36,6 +40,7 @@ export function Composer({ draftKey, onSendText, onSendVoice, onSendPhotos, onTy
   const area = useRef<HTMLTextAreaElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
+  const filePicker = useRef<HTMLInputElement>(null);
   const rec = useRecorder(onSendVoice, onError);
 
   // Brouillon conservé si l'on quitte la page.
@@ -45,15 +50,21 @@ export function Composer({ draftKey, onSendText, onSendVoice, onSendPhotos, onTy
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (saved) setText(saved);
   }, [draftKey]);
+  // Enregistré une fois la frappe terminée (pas à chaque lettre).
   useEffect(() => {
-    if (text) localStorage.setItem(draftKey, text);
-    else localStorage.removeItem(draftKey);
+    const id = setTimeout(() => {
+      try {
+        if (text) localStorage.setItem(draftKey, text);
+        else localStorage.removeItem(draftKey);
+      } catch {}
+    }, 400);
+    return () => clearTimeout(id);
   }, [draftKey, text]);
 
-  // Hauteur automatique (1 à 6 lignes).
+  // Hauteur automatique (1 à 6 lignes) pour les navigateurs plus anciens.
   useLayoutEffect(() => {
     const el = area.current;
-    if (!el) return;
+    if (!el || AUTO_HEIGHT) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 148)}px`;
   }, [text]);
@@ -82,6 +93,22 @@ export function Composer({ draftKey, onSendText, onSendVoice, onSendPhotos, onTy
     }
     setPreparing(false);
     if (ready.length) setPhotos((p) => [...p, ...ready].slice(0, MAX_PHOTOS));
+  };
+
+  const pickFiles = (files: FileList | null) => {
+    setMenu(false);
+    const all = Array.from(files ?? []);
+    if (!all.length) return;
+    const tooBig = all.filter((f) => f.size > MAX_FILE_BYTES);
+    const empty = all.filter((f) => f.size === 0);
+    if (tooBig.length) onError(`« ${tooBig[0]!.name} » est trop volumineux (${fmtSize(tooBig[0]!.size)}) : 20 Mo au plus par fichier.`);
+    else if (empty.length) onError(`« ${empty[0]!.name} » est vide.`);
+    let ok = all.filter((f) => f.size > 0 && f.size <= MAX_FILE_BYTES);
+    if (ok.length > MAX_FILES) {
+      onError(`Au plus ${MAX_FILES} fichiers à la fois : les ${MAX_FILES} premiers sont envoyés.`);
+      ok = ok.slice(0, MAX_FILES);
+    }
+    if (ok.length) onSendFiles(ok, "");
   };
 
   const hasText = text.trim().length > 0;
@@ -144,12 +171,13 @@ export function Composer({ draftKey, onSendText, onSendVoice, onSendPhotos, onTy
 
       <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void pick(e.target.files); e.target.value = ""; }} />
       <input ref={gallery} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void pick(e.target.files); e.target.value = ""; }} />
+      <input ref={filePicker} type="file" multiple className="hidden" onChange={(e) => { pickFiles(e.target.files); e.target.value = ""; }} />
 
       <div className="relative flex items-end gap-2">
         {menu && (
           <>
             <button type="button" aria-label="Fermer le menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setMenu(false)} />
-            <div className="animate-pop-in absolute bottom-14 left-0 z-20 grid w-64 grid-cols-2 gap-2 rounded-3xl border border-stone-200 bg-white p-3 shadow-xl" role="menu">
+            <div className="animate-pop-in absolute bottom-14 left-0 z-20 grid w-[19.5rem] max-w-[calc(100vw-1.5rem)] grid-cols-3 gap-1 rounded-3xl border border-stone-200 bg-white p-3 shadow-xl" role="menu">
               <button type="button" role="menuitem" onClick={() => camera.current?.click()} className="flex flex-col items-center gap-2 rounded-2xl p-3 text-sm font-medium text-stone-700 transition hover:bg-stone-50 active:scale-95">
                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-rose-500 text-white shadow-sm">
                   <CameraIcon className="h-7 w-7" />
@@ -162,6 +190,12 @@ export function Composer({ draftKey, onSendText, onSendVoice, onSendPhotos, onTy
                 </span>
                 Galerie
               </button>
+              <button type="button" role="menuitem" onClick={() => filePicker.current?.click()} className="flex flex-col items-center gap-2 rounded-2xl p-3 text-sm font-medium text-stone-700 transition hover:bg-stone-50 active:scale-95">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-sky-500 text-white shadow-sm">
+                  <FileIcon className="h-7 w-7" />
+                </span>
+                Fichier
+              </button>
             </div>
           </>
         )}
@@ -169,7 +203,7 @@ export function Composer({ draftKey, onSendText, onSendVoice, onSendPhotos, onTy
         <button
           type="button"
           onClick={() => setMenu((m) => !m)}
-          aria-label="Joindre une photo"
+          aria-label="Joindre une photo ou un fichier"
           aria-expanded={menu}
           disabled={preparing}
           className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-stone-600 transition hover:bg-stone-100 active:scale-90 disabled:opacity-50 ${menu ? "bg-stone-100" : ""}`}
@@ -181,7 +215,7 @@ export function Composer({ draftKey, onSendText, onSendVoice, onSendPhotos, onTy
           )}
         </button>
 
-        <div className="flex min-h-12 min-w-0 flex-1 items-end rounded-[1.5rem] border border-stone-200 bg-stone-50 transition focus-within:border-brand-300 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-100">
+        <div className="flex min-h-12 min-w-0 flex-1 items-end rounded-[1.5rem] border border-stone-200 bg-[var(--surface-2)] transition-colors focus-within:border-brand-300 focus-within:bg-[var(--surface)] focus-within:ring-2 focus-within:ring-brand-100">
           <label htmlFor="chat-body" className="sr-only">
             Votre message
           </label>
@@ -208,7 +242,7 @@ export function Composer({ draftKey, onSendText, onSendVoice, onSendPhotos, onTy
                 send();
               }
             }}
-            className="max-h-[148px] min-h-12 flex-1 resize-none bg-transparent py-3 pl-4 text-base leading-6 text-stone-900 outline-none placeholder:text-stone-400 focus-visible:outline-none"
+            className="max-h-[148px] min-h-12 flex-1 resize-none bg-transparent py-3 pl-4 text-base leading-6 text-stone-900 caret-brand-600 outline-none [field-sizing:content] placeholder:text-stone-400 focus-visible:outline-none"
           />
           <button
             type="button"

@@ -15,6 +15,10 @@ type Row = {
   image_path: string | null;
   image_width: number | null;
   image_height: number | null;
+  file_path: string | null;
+  file_name: string | null;
+  file_size: number | null;
+  file_mime: string | null;
   created_at: string;
 };
 
@@ -36,16 +40,17 @@ export default async function MessagesPage() {
   const tz = await getTimeZone();
   const { data } = await supabase
     .from("messages")
-    .select("id, author_id, body, audio_path, audio_duration_ms, audio_peaks, image_path, image_width, image_height, created_at")
+    .select("id, author_id, body, audio_path, audio_duration_ms, audio_peaks, image_path, image_width, image_height, file_path, file_name, file_size, file_mime, created_at")
     .eq("family_id", familyId)
     .order("created_at", { ascending: false })
     .limit(150)
     .returns<Row[]>();
   const rows = (data ?? []).reverse();
 
-  const [audioUrls, imageUrls] = await Promise.all([
+  const [audioUrls, imageUrls, fileUrls] = await Promise.all([
     signAll(supabase, "voice-messages", rows.map((m) => m.audio_path).filter((p): p is string => Boolean(p))),
     signAll(supabase, "message-photos", rows.map((m) => m.image_path).filter((p): p is string => Boolean(p))),
+    signAll(supabase, "message-files", rows.map((m) => m.file_path).filter((p): p is string => Boolean(p))),
   ]);
 
   const messages: ChatMessage[] = rows.map((m) => ({
@@ -67,6 +72,15 @@ export default async function MessagesPage() {
           url: imageUrls.get(m.image_path) ?? null,
           width: m.image_width ?? 4,
           height: m.image_height ?? 3,
+        }
+      : null,
+    file: m.file_path
+      ? {
+          path: m.file_path,
+          url: fileUrls.get(m.file_path) ?? null,
+          name: m.file_name ?? "fichier",
+          size: m.file_size ?? 0,
+          mime: m.file_mime ?? "",
         }
       : null,
   }));

@@ -131,6 +131,7 @@ remplacée par le maillage WebRTC. Elles sont conservées et ne gênent pas.
 |---|---|---|---|
 | `voice-messages` | non | 10 Mo | audio/webm, ogg, mp4, mpeg, aac, x-m4a, wav |
 | `message-photos` | non | 8 Mo | image/jpeg, png, webp |
+| `message-files` | non | 20 Mo | application/octet-stream (tout fichier, toujours téléchargé, jamais affiché) |
 | `avatars` | non | 2 Mo | image/jpeg, png, webp |
 
 Lecture par **liens signés** temporaires uniquement.

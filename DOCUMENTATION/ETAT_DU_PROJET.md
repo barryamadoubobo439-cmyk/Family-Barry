@@ -23,7 +23,8 @@ Données réelles : 5 comptes, 1 famille (relevé du 17/12/2026). Aucun compte d
   codes de secours, appareils multiples, délai de sécurité 72 h, alertes de sécurité, « Ce n'était pas moi ».
 - **Famille** : créer, rejoindre par code (8 caractères), renommer, quitter, rôles admin / membre, régénérer le code.
 - **Accueil** : tableau de bord 2.0 (solde, tâches, courses, événements, messages, graphiques).
-- **Messages** : texte, vocaux (jusqu'à 5 min, forme d'onde), photos, temps réel, « en train d'écrire »,
+- **Messages** : texte, vocaux (jusqu'à 5 min, forme d'onde), photos (téléchargeables), fichiers (envoi et
+  téléchargement, 20 Mo et 5 fichiers au plus par envoi, depuis le 19/12/2026), temps réel, « en train d'écrire »,
   suppression de ses messages.
 - **Appels à deux** audio/vidéo : sonnerie, décrocher/refuser, micro, caméra, retourner la caméra, historique,
   relais TURN Cloudflare, notifications Web Push.

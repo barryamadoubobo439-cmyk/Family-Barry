@@ -68,7 +68,7 @@ export default async function DashboardPage() {
     supabase.from("shopping_items").select("id", { count: "exact", head: true }).eq("family_id", familyId).eq("bought", false),
     supabase
       .from("messages")
-      .select("id, author_id, body, audio_path, image_path, created_at")
+      .select("id, author_id, body, audio_path, image_path, file_name, created_at")
       .eq("family_id", familyId)
       .order("created_at", { ascending: false })
       .limit(4),
@@ -317,7 +317,7 @@ export default async function DashboardPage() {
                       <span className="shrink-0 text-[11px] text-stone-400">{formatTime(m.created_at, tz)}</span>
                     </p>
                     <p className="line-clamp-2 text-stone-600">
-                      {m.audio_path ? "🎙️ Message vocal" : m.image_path ? `📷 ${m.body ?? "Photo"}` : m.body}
+                      {m.audio_path ? "🎙️ Message vocal" : m.image_path ? `📷 ${m.body ?? "Photo"}` : m.file_name ? `📎 ${m.file_name}` : m.body}
                     </p>
                   </div>
                 </li>

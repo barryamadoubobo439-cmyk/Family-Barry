@@ -124,7 +124,7 @@ DOCUMENTATION/             Cette documentation
 - **Inscription** → `auth.users` → déclencheur `on_auth_user_created` → `private.handle_new_user` crée le profil
   → page `bienvenue` : `create_family` (génère un code à 8 caractères) ou `join_family(code)`.
 - **Message** → insertion `messages` (RLS) → Realtime vers les membres connectés → médias dans Storage
-  (`voice-messages`, `message-photos`), lus par liens signés.
+  (`voice-messages`, `message-photos`, `message-files`), lus par liens signés.
 - **Appel à deux** → insertion `calls` → notification Web Push et FCM aux appareils de l'appelé
   (`push_targets`, `native_targets`) → canal `call:<id>` pour l'offre/réponse WebRTC.
 - **Réunion** → `gc_create` / `gc_invite` / `gc_heartbeat` / `gc_end_call` ; `gc_sweep` ferme les présences

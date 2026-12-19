@@ -102,3 +102,18 @@ export const RotateIcon = (props: P) => (
     <path d="M20 4v7h-7" />
   </svg>
 );
+
+export const FileIcon = (props: P) => (
+  <svg viewBox="0 0 24 24" className={props.className} {...a11y(props)} {...stroke}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5" />
+  </svg>
+);
+
+export const DownloadIcon = (props: P) => (
+  <svg viewBox="0 0 24 24" className={props.className} {...a11y(props)} {...stroke}>
+    <path d="M12 4v11" />
+    <path d="m7 10 5 5 5-5" />
+    <path d="M5 20h14" />
+  </svg>
+);

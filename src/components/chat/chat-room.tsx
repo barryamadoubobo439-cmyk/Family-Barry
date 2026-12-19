@@ -6,14 +6,15 @@ import { createPortal } from "react-dom";
 import { Avatar } from "@/components/avatar";
 import { getBrowserClient } from "@/lib/supabase/client";
 import {
+  postFileMessage,
   postPhotoMessage,
   postVoiceMessage,
   removeMessage,
   sendTextMessage,
 } from "@/app/(app)/messages/actions";
 import { Composer, type VoiceDraft } from "./composer";
-import { AlertIcon, ArrowDownIcon, CheckIcon, ClockIcon, CloseIcon, TrashIcon } from "./icons";
-import { rememberLocalUrl, stableUrl, type PreparedPhoto } from "./media";
+import { AlertIcon, ArrowDownIcon, CheckIcon, ClockIcon, CloseIcon, DownloadIcon, TrashIcon } from "./icons";
+import { downloadUrl, fileBadge, fmtSize, rememberLocalUrl, stableUrl, type PreparedPhoto } from "./media";
 import { useChatViewport } from "./use-chat-viewport";
 import { VoiceMessage } from "./voice-message";
 
@@ -24,6 +25,7 @@ export type ChatMessage = {
   createdAt: string;
   audio: { path: string; url: string | null; durationMs: number; peaks: number[] | null } | null;
   image: { path: string; url: string | null; width: number; height: number } | null;
+  file?: { path: string; url: string | null; name: string; size: number; mime: string } | null;
 };
 
 type Member = { id: string; display_name: string };
@@ -36,6 +38,7 @@ type Pending = {
   body: string | null;
   voice?: VoiceDraft & { url: string };
   photo?: PreparedPhoto;
+  file?: File;
   run: () => Promise<{ id?: string; error?: string }>;
 };
 
@@ -47,6 +50,7 @@ type Item = {
   createdAt: string;
   audio: ChatMessage["audio"];
   image: ChatMessage["image"];
+  file: ChatMessage["file"];
   pending?: Pending;
 };
 
@@ -320,6 +324,44 @@ export function ChatRoom({
     });
   };
 
+  const sendFiles = (files: File[], caption: string) => {
+    // Envoyés l'un après l'autre : ils arrivent dans l'ordre choisi.
+    let previous: Promise<unknown> = Promise.resolve();
+    files.forEach((file, i) => {
+      const before = previous;
+      let done: () => void = () => {};
+      previous = new Promise<void>((resolve) => (done = resolve));
+      const text = i === 0 ? caption.trim() : "";
+      let path: string | null = null;
+      launch({
+        tempId: crypto.randomUUID(),
+        createdAt: new Date(Date.now() + i).toISOString(),
+        status: "sending",
+        body: text || null,
+        file,
+        run: async () => {
+          await before;
+          try {
+            path ??= `${familyId}/${userId}/${crypto.randomUUID()}`;
+            // Toujours enregistré comme fichier brut : il sera téléchargé, jamais ouvert par le navigateur.
+            const { error } = await getBrowserClient()
+              .storage.from("message-files")
+              .upload(path, new Blob([file], { type: "application/octet-stream" }), {
+                contentType: "application/octet-stream",
+                upsert: true,
+              });
+            if (error) return { error: "Envoi du fichier impossible. Vérifiez votre connexion." };
+            const r = await postFileMessage(path, file.name, file.size, file.type, text);
+            if (!r.id) path = null;
+            return r;
+          } finally {
+            done();
+          }
+        },
+      });
+    });
+  };
+
   const discard = (p: Pending) => {
     setPending((list) => list.filter((x) => x.tempId !== p.tempId));
     if (p.voice) URL.revokeObjectURL(p.voice.url);
@@ -361,6 +403,7 @@ export function ChatRoom({
         createdAt: m.createdAt,
         audio: m.audio && { ...m.audio, url: stableUrl(m.audio.path, m.audio.url) },
         image: m.image && { ...m.image, url: stableUrl(m.image.path, m.image.url) },
+        file: m.file ?? null,
       }));
     const waiting: Item[] = pending
       .filter((p) => !p.serverId || !serverIds.has(p.serverId))
@@ -372,6 +415,7 @@ export function ChatRoom({
         createdAt: p.createdAt,
         audio: p.voice ? { path: p.tempId, url: p.voice.url, durationMs: p.voice.durationMs, peaks: p.voice.peaks } : null,
         image: p.photo ? { path: p.tempId, url: p.photo.url, width: p.photo.width, height: p.photo.height } : null,
+        file: p.file ? { path: p.tempId, url: null, name: p.file.name, size: p.file.size, mime: p.file.type } : null,
         pending: p,
       }));
     return [...fromServer, ...waiting];
@@ -623,12 +667,14 @@ export function ChatRoom({
       )}
 
       {/* Rédaction */}
-      <div className="glass shrink-0 border-t hairline px-2 pt-2 pb-2 md:px-3 md:pb-3">
+      {/* Fond opaque (sans flou) : la saisie reste fluide sur les téléphones modestes. */}
+      <div className="shrink-0 border-t hairline bg-[var(--surface)] px-2 pt-2 pb-2 md:px-3 md:pb-3">
         <Composer
           draftKey={`fb-draft-${familyId}`}
           onSendText={sendText}
           onSendVoice={sendVoice}
           onSendPhotos={sendPhotos}
+          onSendFiles={sendFiles}
           onTyping={onTyping}
           onError={showError}
           onFocus={() => {
@@ -705,7 +751,7 @@ function Bubble({
 }) {
   const failed = item.pending?.status === "failed";
   const sending = item.pending?.status === "sending";
-  const emojiOnly = !item.image && !item.audio && !!item.body && item.body.length <= 16 && EMOJI_ONLY.test(item.body.trim());
+  const emojiOnly = !item.image && !item.audio && !item.file && !!item.body && item.body.length <= 16 && EMOJI_ONLY.test(item.body.trim());
   const corner = tail ? (mine ? "rounded-br-md" : "rounded-bl-md") : "";
   const color = mine ? "bg-aurora text-white shadow-[0_6px_16px_-10px_rgba(106,62,240,0.9)]" : "bg-white text-stone-900 shadow-sm";
 
@@ -749,6 +795,58 @@ function Bubble({
               <Meta item={item} mine={mine} tz={tz} />
             </span>
           </p>
+        )}
+      </div>
+    );
+  } else if (item.file) {
+    const f = item.file;
+    const card = (
+      <>
+        <span className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[10px] font-bold tracking-wide ${mine ? "bg-white/20 text-white" : "bg-brand-50 text-brand-700"}`}>
+          {sending ? (
+            <span className={`h-6 w-6 animate-spin rounded-full border-[3px] ${mine ? "border-white/40 border-t-white" : "border-brand-200 border-t-brand-600"}`} aria-label="Envoi du fichier" />
+          ) : (
+            fileBadge(f.name)
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] leading-snug font-semibold">{f.name}</span>
+          <span className={`block text-xs ${mine ? "text-white/80" : "text-stone-500"}`}>
+            {fmtSize(f.size)}
+            {f.url ? " · Télécharger" : ""}
+          </span>
+        </span>
+        {f.url && <DownloadIcon className={`h-5 w-5 shrink-0 ${mine ? "text-white" : "text-brand-600"}`} />}
+      </>
+    );
+    inner = (
+      <div className={`w-[16.5rem] max-w-full rounded-2xl ${corner} ${color} p-1.5 shadow-sm`}>
+        {showName && <p className="px-2 pt-0.5 pb-1 text-xs font-semibold text-brand-700">{name}</p>}
+        {f.url ? (
+          <a
+            href={downloadUrl(f.url, f.name)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            aria-label={`Télécharger ${f.name} (${fmtSize(f.size)})`}
+            className={`flex items-center gap-3 rounded-xl p-2 transition active:scale-[0.98] ${mine ? "bg-black/10 hover:bg-black/15" : "bg-stone-50 hover:bg-stone-100"}`}
+          >
+            {card}
+          </a>
+        ) : (
+          <div className={`flex items-center gap-3 rounded-xl p-2 ${mine ? "bg-black/10" : "bg-stone-50"}`}>{card}</div>
+        )}
+        {item.body ? (
+          <p className="px-2 pt-1.5 pb-1 flow-root text-[15px] leading-snug break-words whitespace-pre-wrap">
+            <Linkified text={item.body} mine={mine} />
+            <span className="float-right mt-1.5 ml-3">
+              <Meta item={item} mine={mine} tz={tz} />
+            </span>
+          </p>
+        ) : (
+          <div className="flex justify-end px-1.5 pt-1 pb-0.5">
+            <Meta item={item} mine={mine} tz={tz} />
+          </div>
         )}
       </div>
     );
@@ -883,6 +981,17 @@ function PhotoViewer({
           <p className="truncate text-sm font-semibold">{title}</p>
           <p className="truncate text-xs text-white/60">{subtitle}</p>
         </div>
+        {/^https?:/.test(url) && (
+          <a
+            href={downloadUrl(url, "photo-family-barry.jpg")}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Télécharger la photo"
+            className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10 active:scale-90"
+          >
+            <DownloadIcon className="h-5 w-5" />
+          </a>
+        )}
         {onDelete &&
           (confirm ? (
             <button type="button" onClick={onDelete} className="rounded-full bg-red-600 px-3 py-2 text-sm font-semibold active:scale-95">

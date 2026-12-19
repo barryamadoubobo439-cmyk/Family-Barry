@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { shortDay } from "@/lib/stats";
 
 const BUCKET_COLORS = ["#7d57fb", "#ff7a45", "#10b981", "#38bdf8", "#f59e0b", "#f43f5e"];
-const BUCKET_LABEL: Record<string, string> = { avatars: "Photos de profil", "voice-messages": "Messages vocaux", "message-photos": "Photos des messages" };
+const BUCKET_LABEL: Record<string, string> = { avatars: "Photos de profil", "voice-messages": "Messages vocaux", "message-photos": "Photos des messages", "message-files": "Fichiers des messages" };
 
 type Overview = {
   users: number;

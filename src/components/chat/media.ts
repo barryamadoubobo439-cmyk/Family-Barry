@@ -127,3 +127,28 @@ export function stableUrl(path: string, fresh: string | null): string | null {
 export function rememberLocalUrl(path: string, url: string) {
   urlCache.set(path, { url, at: Date.now() });
 }
+
+/* ------------------------------------------------------------------ fichiers */
+
+export const MAX_FILE_BYTES = 20 * 1024 * 1024;
+export const MAX_FILES = 5;
+
+/** Taille lisible : 850 o, 12 Ko, 3,4 Mo. */
+export function fmtSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} o`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`;
+  return `${(bytes / (1024 * 1024)).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo`;
+}
+
+/** Extension affichée sur l'icône du fichier (PDF, DOCX…). */
+export function fileBadge(name: string): string {
+  const dot = name.lastIndexOf(".");
+  const ext = dot > 0 ? name.slice(dot + 1) : "";
+  return /^[a-z0-9]{1,5}$/i.test(ext) ? ext.toUpperCase() : "FICHIER";
+}
+
+/** Lien de téléchargement d'un fichier privé : le navigateur l'enregistre sous son vrai nom. */
+export function downloadUrl(signedUrl: string, name: string): string {
+  if (!/^https?:/.test(signedUrl)) return signedUrl;
+  return `${signedUrl}${signedUrl.includes("?") ? "&" : "?"}download=${encodeURIComponent(name)}`;
+}

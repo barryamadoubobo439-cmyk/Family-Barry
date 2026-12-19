@@ -8,6 +8,8 @@ import type { ActionState } from "@/lib/action-state";
 
 const AUDIO_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(m4a|webm|ogg)$/;
 const PHOTO_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
+const FILE_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}$/;
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 type SendResult = { id?: string; error?: string };
 
@@ -114,7 +116,56 @@ export async function postPhotoMessage(
   return { id: data.id };
 }
 
-/** Supprime un de ses propres messages (et son fichier audio ou sa photo). */
+/** Nom de fichier affiché : sans chemin ni caractères de contrôle, 200 caractères au plus. */
+function cleanFileName(name: unknown): string {
+  const base = String(name ?? "").split(/[\\/]/).pop() ?? "";
+  const clean = base.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  if (!clean) return "fichier";
+  if (clean.length <= 200) return clean;
+  const dot = clean.lastIndexOf(".");
+  const ext = dot > 0 && clean.length - dot <= 12 ? clean.slice(dot) : "";
+  return clean.slice(0, 200 - ext.length) + ext;
+}
+
+/** Enregistre un fichier déjà envoyé dans l'espace de stockage de la famille (légende facultative). */
+export async function postFileMessage(
+  path: string,
+  name: string,
+  size: number,
+  mime: string,
+  caption?: string,
+): Promise<SendResult> {
+  const { supabase, familyId, userId } = await getFamilyContext();
+  if (!FILE_PATH.test(path) || !path.startsWith(`${familyId}/${userId}/`)) {
+    return { error: "Fichier invalide." };
+  }
+  const bytes = Math.round(Number(size) || 0);
+  if (bytes < 1 || bytes > MAX_FILE_BYTES) return { error: "Fichier trop volumineux (20 Mo au plus)." };
+  const fileName = cleanFileName(name);
+  const body = String(caption ?? "").trim().slice(0, 2000) || null;
+  const { data, error } = await supabase
+    .from("messages")
+    .insert({
+      family_id: familyId,
+      author_id: userId,
+      body,
+      file_path: path,
+      file_name: fileName,
+      file_size: bytes,
+      file_mime: String(mime ?? "").slice(0, 150) || null,
+    })
+    .select("id")
+    .single();
+  if (error || !data) {
+    await supabase.storage.from("message-files").remove([path]);
+    return { error: "Fichier non envoyé. Réessayez." };
+  }
+  await notifyFamily(`📎 ${preview(fileName)}`);
+  revalidatePath("/", "layout");
+  return { id: data.id };
+}
+
+/** Supprime un de ses propres messages (et son fichier audio, sa photo ou son fichier joint). */
 export async function removeMessage(id: string): Promise<{ error?: string }> {
   const { supabase, userId } = await getFamilyContext();
   const { data, error } = await supabase
@@ -122,12 +173,14 @@ export async function removeMessage(id: string): Promise<{ error?: string }> {
     .delete()
     .eq("id", String(id))
     .eq("author_id", userId)
-    .select("audio_path, image_path");
+    .select("audio_path, image_path, file_path");
   if (error) return { error: "Suppression impossible. Réessayez." };
   const audio = (data ?? []).map((m) => m.audio_path).filter((p): p is string => Boolean(p));
   const photos = (data ?? []).map((m) => m.image_path).filter((p): p is string => Boolean(p));
   if (audio.length) await supabase.storage.from("voice-messages").remove(audio);
   if (photos.length) await supabase.storage.from("message-photos").remove(photos);
+  const files = (data ?? []).map((m) => m.file_path).filter((p): p is string => Boolean(p));
+  if (files.length) await supabase.storage.from("message-files").remove(files);
   revalidatePath("/", "layout");
   return {};
 }

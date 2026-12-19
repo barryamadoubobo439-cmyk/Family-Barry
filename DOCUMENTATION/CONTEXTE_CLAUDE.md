@@ -92,7 +92,8 @@ Ma demande : …
 | `b3ecd6b` | Family Barry 2.0 : refonte visuelle complète |
 | `a977da0` | Android 2.0 : icône et écran de démarrage (versionCode 2) |
 | `daa9b41` | APK 2.0 publié dans Profil |
-| (ce commit) | Sauvegarde : DOCUMENTATION/, scripts de sauvegarde, `.env.example` complété |
+| `9539417` | Sauvegarde : DOCUMENTATION/, scripts de sauvegarde, `.env.example` complété |
+| (ce commit) | Messagerie : saisie lisible en mode sombre, saisie plus fluide, envoi et téléchargement de fichiers |
 
 ## Décisions d'architecture à ne pas remettre en cause sans raison
 
