@@ -6,6 +6,7 @@ import { getBrowserClient } from "@/lib/supabase/client";
 import { Ringer } from "@/components/calls/ringer";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icons";
+import { HangUp } from "./meeting-icons";
 
 type Invite = { callId: string; kind: "audio" | "video"; from: string; fromId: string | null };
 
@@ -89,41 +90,51 @@ export function GroupCallInvites({ userId, names }: { userId: string; names: Rec
   const visible = invite && pathname !== `/appels/groupe/${invite.callId}` ? invite : null;
   if (!visible) return null;
 
+  const video = visible.kind === "video";
   return (
     <div
       role="alertdialog"
       aria-label="Invitation à une réunion familiale"
-      className="fb-night fixed inset-x-3 top-3 z-[60] mx-auto max-w-md rounded-2xl bg-stone-900 p-4 text-white shadow-2xl"
+      className="fb-night fixed inset-0 z-[60] flex flex-col bg-stone-900 text-white"
     >
       <Ringer mode="incoming" />
-      <div className="flex items-center gap-3">
-        <Avatar id={visible.fromId ?? "x"} name={visible.from} size="lg" className="animate-pulse ring-2 ring-white/30" />
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 font-semibold">
-            <Icon name={visible.kind === "video" ? "video" : "phone"} className="h-4 w-4" />
-            {visible.kind === "video" ? "Réunion vidéo familiale" : "Réunion audio familiale"}
-          </p>
-          <p className="text-sm text-stone-300">{visible.from} vous invite à rejoindre la réunion.</p>
+      <div className="flex flex-1 flex-col items-center justify-center px-6 pt-[max(4rem,env(safe-area-inset-top))] text-center">
+        <p className="flex items-center gap-2 text-sm font-medium text-white/70">
+          <Icon name={video ? "video" : "phone"} className="h-4 w-4" />
+          {video ? "Réunion vidéo · Family Barry" : "Réunion audio · Family Barry"}
+        </p>
+        <div className="mt-6 animate-pulse">
+          <Avatar id={visible.fromId ?? "x"} name={visible.from} size="2xl" className="shadow-2xl ring-4 ring-white/20" />
         </div>
+        <h2 className="mt-4 text-2xl font-semibold">{visible.from}</h2>
+        <p className="mt-1 text-white/80">vous invite à rejoindre la réunion…</p>
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          className="rounded-xl bg-white/15 px-3 py-2 text-sm font-medium hover:bg-white/25"
-          onClick={() => setInvite(null)}
-        >
-          Ignorer
-        </button>
-        <button
-          type="button"
-          className="rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold hover:bg-emerald-700"
-          onClick={() => {
-            setInvite(null);
-            router.push(`/appels/groupe/${visible.callId}?go=1`);
-          }}
-        >
-          Rejoindre
-        </button>
+      <div className="flex justify-around px-6 pt-6 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+        <div className="flex flex-col items-center gap-1.5">
+          <button
+            type="button"
+            aria-label="Ignorer"
+            className="flex h-16 w-16 items-center justify-center rounded-full bg-red-600 text-white hover:bg-red-700"
+            onClick={() => setInvite(null)}
+          >
+            <HangUp className="h-7 w-7" />
+          </button>
+          <span className="text-xs text-white/80">Ignorer</span>
+        </div>
+        <div className="flex flex-col items-center gap-1.5">
+          <button
+            type="button"
+            aria-label="Rejoindre"
+            className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-white hover:bg-emerald-600"
+            onClick={() => {
+              setInvite(null);
+              router.push(`/appels/groupe/${visible.callId}?go=1`);
+            }}
+          >
+            <Icon name={video ? "video" : "phone"} className="h-7 w-7" />
+          </button>
+          <span className="text-xs text-white/80">Rejoindre</span>
+        </div>
       </div>
     </div>
   );

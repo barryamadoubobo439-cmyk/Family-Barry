@@ -1,7 +1,7 @@
 // Service worker de Family Barry : notifications push (appels, messages) et mises à jour.
 // Aucune page n'est mise en cache : l'application est toujours chargée depuis le serveur,
 // ce qui évite de rester bloqué sur une ancienne version.
-const SW_VERSION = "2026-12-19.1";
+const SW_VERSION = "2026-12-22.1";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -34,8 +34,10 @@ async function showPush(data) {
     silent: false,
     vibrate: isCall ? RING_VIBRATION : [200],
     timestamp: Date.now(),
-    data: { url: data.url || "/accueil", callId: data.callId || null, call: isCall },
+    data: { url: data.url || "/accueil", callId: data.callId || null, meetingId: data.meetingId || null, call: isCall },
   };
+  // Invitation à une réunion familiale : bouton « Rejoindre ».
+  if (data.meetingId) options.actions = [{ action: "join", title: "📞 Rejoindre" }];
   // Boutons « Décrocher » / « Refuser » (Android, ordinateur ; ignorés sur iPhone).
   if (data.callId) {
     options.actions = [
@@ -44,6 +46,24 @@ async function showPush(data) {
     ];
   }
   await self.registration.showNotification(data.title || "Family Barry", options);
+
+  // Réunion : à la fin de la sonnerie, l'invitation reste affichée sans sonner.
+  if (data.meetingId && data.ringMs && !IS_APPLE) {
+    await sleep(Math.min(Number(data.ringMs) || 45000, 45000) + 2000);
+    const still = await self.registration.getNotifications({ tag: data.tag });
+    if (still.some((n) => n.data?.call && n.data?.meetingId === data.meetingId)) {
+      still.forEach((n) => n.close());
+      await self.registration.showNotification("Réunion familiale", {
+        body: (data.body || "").replace("vous invite à rejoindre", "vous a invité à") + " (touchez pour la rejoindre si elle continue)",
+        icon: ICON,
+        badge: ICON,
+        tag: data.tag,
+        silent: true,
+        data: { url: data.url || "/appels", callId: null, meetingId: null, call: false },
+      });
+    }
+    return;
+  }
 
   // Sans nouvelle de l'appel à la fin de la sonnerie, la notification devient « Appel manqué ».
   // (Sur iPhone, c'est le serveur qui envoie « Appel manqué ».)
@@ -77,6 +97,8 @@ self.addEventListener("push", (event) => {
         const windows = await self.clients.matchAll({ type: "window" });
         windows.forEach((c) => c.postMessage({ type: "fb-call-push", callId: data.callId }));
       }
+      // Réunion : l'application ouverte au premier plan sonne déjà ; inutile de renvoyer la notification.
+      if (data.meetingId && data.repeat && !IS_APPLE && (await focusedClient())) return;
       // Conversation ouverte à l'écran : le message s'y affiche déjà (sauf iPhone, qui exige une notification).
       if (data.tag === "messages" && !IS_APPLE) {
         const client = await focusedClient();
@@ -120,6 +142,8 @@ self.addEventListener("notificationclick", (event) => {
   const answer = event.action === "answer" && data.callId;
   let url = data.url || "/accueil";
   if (answer) url += (url.includes("?") ? "&" : "?") + "repondre=1";
+  // « Rejoindre » sur une invitation à une réunion : on entre directement dans la réunion.
+  if (event.action === "join" && data.meetingId) url += (url.includes("?") ? "&" : "?") + "go=1";
   const target = new URL(url, self.location.origin).href;
 
   event.waitUntil(

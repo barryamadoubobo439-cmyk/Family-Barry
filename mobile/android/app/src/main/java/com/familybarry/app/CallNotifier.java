@@ -30,6 +30,10 @@ public final class CallNotifier {
     static final String EXTRA_RING_MS = "ringMs";
     static final String EXTRA_OPEN_PATH = "openPath";
     static final String EXTRA_ANSWER_CALL = "answerCallId";
+    /** Réunion familiale : page à ouvrir pour la rejoindre (chemin relatif au site). */
+    static final String EXTRA_ANSWER_URL = "answerUrl";
+    /** « 1 » pour une invitation à une réunion familiale (appel de groupe). */
+    static final String EXTRA_MEETING = "meeting";
     private static final String PREFS = "family_barry_calls";
 
     private CallNotifier() {}
@@ -108,6 +112,12 @@ public final class CallNotifier {
     }
 
     static String answerPath(String callId) {
+        return answerPath(callId, null);
+    }
+
+    /** Page ouverte au décroché : la réunion elle-même, ou l'appel à deux. Seuls les chemins du site sont acceptés. */
+    static String answerPath(String callId, String answerUrl) {
+        if (answerUrl != null && answerUrl.startsWith("/") && !answerUrl.startsWith("//")) return answerUrl;
         return "/appels?appel=" + callId + "&repondre=1";
     }
 
@@ -122,6 +132,8 @@ public final class CallNotifier {
         String caller = valueOr(data.get("caller"), "Un membre de la famille");
         String kind = valueOr(data.get("kind"), "audio");
         String token = valueOr(data.get("declineToken"), "");
+        boolean meeting = "1".equals(data.get("meeting"));
+        String answerUrl = meeting ? data.get("answerUrl") : null;
         long ringMs = 40_000;
         try {
             ringMs = Long.parseLong(valueOr(data.get("ringMs"), "40000"));
@@ -136,9 +148,11 @@ public final class CallNotifier {
         full.putExtra(EXTRA_KIND, kind);
         full.putExtra(EXTRA_TOKEN, token);
         full.putExtra(EXTRA_RING_MS, ringMs);
+        full.putExtra(EXTRA_MEETING, meeting);
+        if (answerUrl != null) full.putExtra(EXTRA_ANSWER_URL, answerUrl);
         PendingIntent fullPi = PendingIntent.getActivity(ctx, id, full, flags());
 
-        PendingIntent answerPi = PendingIntent.getActivity(ctx, id + 1, openApp(ctx, answerPath(callId), callId), flags());
+        PendingIntent answerPi = PendingIntent.getActivity(ctx, id + 1, openApp(ctx, answerPath(callId, answerUrl), callId), flags());
 
         Intent decline = new Intent(ctx, CallActionReceiver.class);
         decline.setAction(CallActionReceiver.ACTION_DECLINE);
@@ -147,7 +161,9 @@ public final class CallNotifier {
         PendingIntent declinePi = PendingIntent.getBroadcast(ctx, id + 2, decline, flags());
 
         Person person = new Person.Builder().setName(caller).setImportant(true).build();
-        String title = "video".equals(kind) ? "Appel vidéo Family Barry" : "Appel Family Barry";
+        String title = meeting
+            ? ("video".equals(kind) ? "Réunion vidéo de la famille" : "Réunion audio de la famille")
+            : ("video".equals(kind) ? "Appel vidéo Family Barry" : "Appel Family Barry");
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, callsChannel(ctx))
             .setSmallIcon(android.R.drawable.sym_call_incoming)
             .setContentTitle(caller)

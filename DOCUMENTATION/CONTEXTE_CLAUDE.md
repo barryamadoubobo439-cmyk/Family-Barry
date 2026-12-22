@@ -93,7 +93,8 @@ Ma demande : …
 | `a977da0` | Android 2.0 : icône et écran de démarrage (versionCode 2) |
 | `daa9b41` | APK 2.0 publié dans Profil |
 | `9539417` | Sauvegarde : DOCUMENTATION/, scripts de sauvegarde, `.env.example` complété |
-| (ce commit) | Messagerie : saisie lisible en mode sombre, saisie plus fluide, envoi et téléchargement de fichiers |
+| 526bc84 | Messagerie : saisie lisible en mode sombre, saisie plus fluide, envoi et téléchargement de fichiers |
+| (ce commit) | Réunions : invitation en plein écran qui sonne, notification renvoyée pendant 45 s (Web Push), écran d'appel natif Android prêt pour les réunions (actif avec Firebase) |
 
 ## Décisions d'architecture à ne pas remettre en cause sans raison
 

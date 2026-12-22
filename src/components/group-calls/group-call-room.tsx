@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { inviteToGroupCall } from "@/app/(app)/appels/group-actions";
+import { keepMeetingRinging } from "./meeting-ring";
 import {
   AUDIO_CONSTRAINTS,
   MeshMeeting,
@@ -574,6 +575,7 @@ export function GroupCallRoom({
     setBusy(false);
     if ("error" in result && result.error) setInviteMsg(result.error);
     else {
+      keepMeetingRinging(callId);
       setInviteMsg(
         inviteSel.length > 1 ? `${inviteSel.length} invitations envoyées.` : `Invitation envoyée à ${nameOf(inviteSel[0])}.`,
       );

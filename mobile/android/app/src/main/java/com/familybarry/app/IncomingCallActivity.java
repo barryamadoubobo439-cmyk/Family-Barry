@@ -26,6 +26,7 @@ public class IncomingCallActivity extends Activity {
 
     private String callId;
     private String token;
+    private String answerUrl;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private final BroadcastReceiver ended = new BroadcastReceiver() {
@@ -67,6 +68,8 @@ public class IncomingCallActivity extends Activity {
         String caller = CallNotifier.valueOr(intent.getStringExtra(CallNotifier.EXTRA_CALLER), "Un membre de la famille");
         boolean video = "video".equals(intent.getStringExtra(CallNotifier.EXTRA_KIND));
         long ringMs = intent.getLongExtra(CallNotifier.EXTRA_RING_MS, 40_000);
+        boolean meeting = intent.getBooleanExtra(CallNotifier.EXTRA_MEETING, false);
+        answerUrl = meeting ? intent.getStringExtra(CallNotifier.EXTRA_ANSWER_URL) : null;
 
         float dp = getResources().getDisplayMetrics().density;
         LinearLayout root = new LinearLayout(this);
@@ -75,10 +78,13 @@ public class IncomingCallActivity extends Activity {
         root.setBackgroundColor(Color.parseColor("#1C1917"));
         root.setPadding((int) (24 * dp), (int) (96 * dp), (int) (24 * dp), (int) (64 * dp));
 
-        TextView app = text(video ? "📹 Appel vidéo · Family Barry" : "📞 Appel · Family Barry", 16, "#D6D3D1", false);
+        String label = meeting
+            ? (video ? "📹 Réunion vidéo · Family Barry" : "📞 Réunion audio · Family Barry")
+            : (video ? "📹 Appel vidéo · Family Barry" : "📞 Appel · Family Barry");
+        TextView app = text(label, 16, "#D6D3D1", false);
         TextView name = text(caller, 34, "#FFFFFF", true);
         name.setPadding(0, (int) (16 * dp), 0, 0);
-        TextView hint = text("vous appelle…", 18, "#A8A29E", false);
+        TextView hint = text(meeting ? "vous invite à la réunion…" : "vous appelle…", 18, "#A8A29E", false);
 
         View spacer = new View(this);
         LinearLayout.LayoutParams spacerLp = new LinearLayout.LayoutParams(1, 0, 1f);
@@ -112,7 +118,7 @@ public class IncomingCallActivity extends Activity {
 
     private void answer() {
         CallNotifier.stopRinging(this, callId);
-        Intent open = CallNotifier.openApp(this, CallNotifier.answerPath(callId), callId);
+        Intent open = CallNotifier.openApp(this, CallNotifier.answerPath(callId, answerUrl), callId);
         KeyguardManager km = getSystemService(KeyguardManager.class);
         if (km != null && km.isKeyguardLocked()) {
             // Téléphone verrouillé : on demande le déverrouillage puis on ouvre l'appel.

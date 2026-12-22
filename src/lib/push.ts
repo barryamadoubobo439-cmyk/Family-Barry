@@ -27,6 +27,8 @@ export type PushPayload = {
   endedCallId?: string;
   /** Sonnerie renvoyée (web) : inutile pour l'application Android, qui sonne en continu. */
   repeat?: boolean;
+  /** Invitation à une réunion familiale : sonne comme un appel (bouton « Rejoindre »). */
+  meetingId?: string;
 };
 
 /** Message Firebase (données uniquement, toutes en texte) pour l'application Android. */
@@ -41,6 +43,20 @@ function nativeData(p: PushPayload): Record<string, string> {
       caller: p.callerName ?? "",
       ringMs: String(p.ringMs ?? 40000),
       declineToken: p.declineToken ?? "",
+    };
+  }
+  // Réunion : même écran d'appel plein écran, « Décrocher » ouvre la réunion (url).
+  if (p.meetingId) {
+    return {
+      ...base,
+      type: "call",
+      callId: p.meetingId,
+      kind: p.kind ?? "video",
+      caller: p.callerName ?? "",
+      ringMs: String(p.ringMs ?? 40000),
+      declineToken: "",
+      meeting: "1",
+      answerUrl: p.url,
     };
   }
   if (p.endedCallId) return { ...base, type: "call_end", callId: p.endedCallId };
@@ -168,7 +184,7 @@ async function sendNative(userIds: string[], payload: PushPayload, db: SupabaseC
   }
   const tokens = (data ?? []) as { id: string; token: string }[];
   const msg = nativeData(payload);
-  const ttl = payload.callId ? Math.max(5, Math.round((payload.ringMs ?? 40000) / 1000)) : 3600;
+  const ttl = payload.callId || payload.meetingId ? Math.max(5, Math.round((payload.ringMs ?? 40000) / 1000)) : 3600;
   const results = await Promise.all(
     tokens.map(async (t) => {
       const r = await sendFcm(t.token, msg, ttl);

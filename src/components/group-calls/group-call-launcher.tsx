@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icons";
 import { startGroupCall } from "@/app/(app)/appels/group-actions";
+import { keepMeetingRinging } from "./meeting-ring";
 
 type Member = { id: string; display_name: string };
 
@@ -32,7 +33,10 @@ export function GroupCallLauncher({
     startTransition(async () => {
       const result = await startGroupCall(kind, selected);
       if ("error" in result) setError(result.error);
-      else router.push(`/appels/groupe/${result.callId}?go=1`);
+      else {
+        keepMeetingRinging(result.callId);
+        router.push(`/appels/groupe/${result.callId}?go=1`);
+      }
     });
   };
 

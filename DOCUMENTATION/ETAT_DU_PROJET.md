@@ -28,8 +28,9 @@ Données réelles : 5 comptes, 1 famille (relevé du 17/12/2026). Aucun compte d
   suppression de ses messages.
 - **Appels à deux** audio/vidéo : sonnerie, décrocher/refuser, micro, caméra, retourner la caméra, historique,
   relais TURN Cloudflare, notifications Web Push.
-- **Réunions familiales** (appels de groupe, maillage WebRTC) : 12 en audio, 6 en vidéo, invitations qui sonnent,
-  rejoindre en cours. Testé avec 3–4 navigateurs.
+- **Réunions familiales** (appels de groupe, maillage WebRTC) : 12 en audio, 6 en vidéo, invitations qui sonnent
+  (écran plein écran dans l'application, notification renvoyée toutes les 7 s pendant 45 s avec bouton « Rejoindre »,
+  depuis le 22/12/2026), rejoindre en cours. Testé avec 3–4 navigateurs.
 - **Finances** (GNF) : recettes, dépenses, solde, historique filtrable, détail d'opération, cotisations avec suivi par
   membre ; saisie réservée aux administrateurs.
 - **Tâches**, **Courses**, **Agenda** : complets.
